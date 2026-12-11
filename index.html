@@ -770,7 +770,59 @@
         }
         function isOtherHeading(line){
           var h = headText(line);
-          if (/^(ポイント|コツ|メモ|栄養|カロリー|注意|備考|アレンジ|保存方法|保存|冷凍|このレシピの|レシピのポイント)/.test(h)) return true;
+          if (/^(ポイント|コツ|つくれぽ|メモ|栄養|カロリー|注意|備考|アレンジ|保存方法|保存|冷凍|このレシピの|レシピのポイント|レシピについて|キーワード|このレシピのキーワード|似たレシピ|その他のレシピ|そのほかのレシピ|関連レシピ|関連|おすすめレシピ|おすすめ|人気レシピ|人気|作者について|作者|プロフィール|公開日|更新日|レシピID|コメント|レビュー|感想|生い立ち|きっかけ|献立|タグ|カテゴリー|カテゴリ|印刷|共有|シェア|広告|ランキング|新着レシピ|最近見たレシピ|履歴)/.test(h)) return true;
+          /* 「つくれぽで、レシピ作者に感謝を届けよう」のような見出し文も区切りとして扱う */
+          if (line.length <= 40 && /^つくれぽ/.test(h)) return true;
+          if (line.length <= 30 && /(つくれぽ|キーワード|似たレシピ|その他のレシピ|作者について|公開日)/.test(line)) return true;
+          return false;
+        }
+        /* 手順セクションの終わりを示す見出し（作り方の次に来たら収集を止める） */
+        function isSectionEndHeading(line){
+          if (isOtherHeading(line)) return true;
+          var h = headText(line);
+          if (/^(コツポイント|ポイントコツ|作り方のコツ|調理のコツ)/.test(h)) return true;
+          return false;
+        }
+        /* 手順・材料のどちらにも入れない行（Markdownリンク／画像、UI文言、つくれぽ宣伝など） */
+        function isJunkLine(line){
+          var s = String(line || "").trim();
+          if (!s) return true;
+          /* Markdownリンク・画像記法を含む行は丸ごと除外（[text](url) / ![alt](url) / [![alt](url)](url) / [Image n: ...](url)） */
+          if (/\[[^\]]*\]\([^)]*\)/.test(s)) return true;
+          if (/!\[/.test(s) || /\[!\[/.test(s)) return true;
+          if (/^\[?\[?Image\b/i.test(s)) return true;
+          if (/^Image\s*[0-9０-９]+\s*[:：]/i.test(s)) return true;
+          if (/https?:\/\//.test(s) && (/\]\(/.test(s) || s.length <= 120 && /cookpad\.com|cpcdn\.com|crudiy|img-global/.test(s))) return true;
+          /* つくれぽ宣伝文は一切入れない */
+          if (/つくれぽ/.test(s)) return true;
+          if (/あなたの感謝は/.test(s)) return true;
+          if (/あなたのレシピに/.test(s)) return true;
+          if (/おいしくできたら/.test(s) && /(ありがとう|気持ちを送り|写真と一緒に)/.test(s)) return true;
+          if (/何よりの喜びになります/.test(s)) return true;
+          if (/感謝を届けよう/.test(s)) return true;
+          /* UI文言（単独行） */
+          if (/^(コピーしました|コピーしました！|保存済み|保存しました|共有しました|印刷する|印刷|共有する|シェアする|お気に入り|お気に入りに追加|フォローする|フォロー|ログイン|会員登録|もっと読む|もっと見る|閉じる|メニューを開く)[！!。\s]*$/.test(s)) return true;
+          if (s.length <= 18 && /(コピーしました|保存済み)/.test(s)) return true;
+          /* 公開日だけの行（作者情報） */
+          if (/^[0-9０-９]{4}[\/／][0-9０-９]{1,2}[\/／][0-9０-９]{1,2}.*に公開$/.test(s)) return true;
+          return false;
+        }
+        /* コツ・ポイント欄の文らしい行（見出しが無い形式で手順の直後に来る助言文） */
+        function isTipLine(line){
+          var s = String(line || "");
+          if (/作っておけば|おいておけば|おけば夜楽|おけば.*楽です/.test(s)) return true;
+          if (/一緒に出せば|添えて出せば/.test(s) && /(栄養|疲れ)/.test(s)) return true;
+          if (/栄養がとれます|栄養が取れます/.test(s)) return true;
+          if (/^(ポイントは|コツは|ポイント：|コツ：)/.test(s)) return true;
+          return false;
+        }
+        /* 番号付き手順の行かどうか（「1.」「1 」「①」など。参照の「②に、」も手順行として扱う） */
+        function isNumberedStepLine(line){
+          var s = String(line || "").trim();
+          if (/^[0-9０-９]{1,2}[\.．、\)）]\s*\S/.test(s)) return true;
+          if (/^[0-9０-９]{1,2}\s+\S/.test(s)) return true;
+          if (/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]/.test(s)) return true;
+          if (/^STEP\s*[0-9０-９]/i.test(s)) return true;
           return false;
         }
         function isSubHeading(line){
@@ -796,8 +848,10 @@
           (rawList || []).forEach(function(raw){
             var line = cleanLine(String(raw).replace(/<[^>]+>/g, ""));
             if (!line) return;
+            if (isJunkLine(line)) return;
+            if (isSectionEndHeading(line)) return;
             if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
-            if (/^(材料|作り方|つくり方|調理|手順|ポイント|コツ)/.test(line)) return;
+            if (/^(材料|作り方|つくり方|調理|手順|ポイント|コツ|つくれぽ)/.test(line)) return;
             if (/^[A-Za-zＡ-Ｚａ-ｚ]$/.test(line)){ group = line; return; }
             if (isSubHeading(line)){
               var h = headText(line);
@@ -845,7 +899,10 @@
           return parts;
         }
         function pushStep(line, steps){
+          if (isJunkLine(line)) return;
+          if (isSectionEndHeading(line)) return;
           splitStepParts(line).forEach(function(part){
+            if (isJunkLine(part)) return;
             var s = part.trim()
                         .replace(/^[0-9０-９]+[\.．、\)）]\s*/, "")
                         .replace(/^[0-9０-９]+\s+(?=\S)/, "")
@@ -905,44 +962,75 @@
             if (/^(Title|URL Source|Markdown Content|Published Time|Description)\s*[:：]/i.test(rawTrim)) return;
             if (/^!\[.*\]\(.*\)\s*$/.test(rawTrim)) return;
             if (/^\[Image\b/i.test(rawTrim)) return;
+            /* Markdown見出し（# / ##）は見出しとして印を付けて保持する（手順の終了判定に使う）。リンク付き見出しも区切りになるので、リンク除外より先に判定する */
+            var hm = rawTrim.match(/^#{1,6}\s*(.+)$/) || rawTrim.match(/^\*\*([^*]+)\*\*\s*$/);
+            if (hm){
+              var hl = cleanLine(hm[1].replace(/\[[^\]]*\]\([^)]*\)/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"));
+              if (/\]\(/.test(hm[1])) hl = hl && !isIngHeading(hl) && !isStepHeading(hl) ? hl : "その他のレシピ";
+              if (/\[[^\]]*\]\(/.test(hm[1]) && !/^(材料|作り方|つくり方)/.test(hl)) hl = "その他のレシピ";
+              if (hl) lines.push("__HEAD__" + hl);
+              return;
+            }
+            /* Markdownリンク／画像記法を含む行は手順・材料のどちらにも入れない */
+            if (/\[[^\]]*\]\([^)]*\)/.test(rawTrim)) return;
+            if (/!\[/.test(rawTrim)) return;
             var l = cleanLine(raw);
             if (!l) return;
             if (/^(Title|URL Source|Markdown Content)\s*[:：]/i.test(l)) return;
+            if (isJunkLine(l)) return;
             splitInlineHeading(l).forEach(function(part){
               /* 材料の「・」区切りは分けるが、手順文の中の「・」や参照は splitDotChunks 側で分量条件により守られる */
               splitDotChunks(part).forEach(function(chunk){
                 var c = cleanLine(chunk);
-                if (c) lines.push(c);
+                if (c && !isJunkLine(c)) lines.push(c);
               });
             });
           });
           var ingRaw = [], steps = [], mode = opts.stepsOnly ? "step" : (opts.ingredientsOnly ? "ing" : "pre"), title = jinaTitle || "", servings = "";
+          var stepExplicit = !!opts.stepsOnly, sawNumberedStep = false;
           lines.forEach(function(line){
+            /* Markdown見出しは種類に応じて画面を切り替え、それ以外はすべて手順収集の終了 */
+            if (line.indexOf("__HEAD__") === 0){
+              var ht = line.slice(8);
+              if (!opts.stepsOnly && isIngHeading(ht)){ mode = "ing"; return; }
+              if (!opts.ingredientsOnly && isStepHeading(ht)){ mode = "step"; stepExplicit = true; return; }
+              mode = "other"; return;
+            }
             if (/^(Title|URL Source|Markdown Content)\s*[:：]/i.test(line)) return;
             if (/^https?:\/\/\S+$/.test(line)) return;
+            if (isJunkLine(line)) return;
             if (title && line === title) return;
             if (jinaTitle && line === jinaTitle) return;
             var sv = servingsOf(line);
             if (sv && !servings) servings = sv;
             if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
-            if (isOtherHeading(line)){ mode = "other"; return; }
-            if (!opts.ingredientsOnly && isStepHeading(line)){ mode = "step"; return; }
+            if (isSectionEndHeading(line)){ mode = "other"; return; }
+            if (!opts.ingredientsOnly && isStepHeading(line)){ mode = "step"; stepExplicit = true; return; }
             if (!opts.stepsOnly && isIngHeading(line)){ mode = "ing"; return; }
             if (mode === "other") return;
             if (mode === "step"){
               if (/^【[^\]】]{1,6}】$/.test(line) || /^[（(][A-Za-zＡ-Ｚａ-ｚ0-9０-９]{1,2}[）)]$/.test(line)) return;
+              /* コツ・ポイント欄の助言文は手順に入れず、ここで収集を終える */
+              if (isTipLine(line)){ mode = "other"; return; }
               /* ⭕タレ等のグループ見出しや、分量付き材料が手順欄に来たら材料へ回す（スクショの混入対策） */
               if (groupHeadingName(line)){ ingRaw.push(line); return; }
               if (isSubHeading(line)){ ingRaw.push(line); return; }
               if (isIngredientLike(line)){ ingRaw.push(line); return; }
+              /* 番号付き手順が続いた後に番号の無い段落が来たら、作り方セクションは終わったとみなす（見出しが無いコツ欄・つくれぽ等の混入防止）。「作り方」見出しで始まった欄と、分けて貼る手順専用欄では適用しない（見出し側で止まるため） */
+              if (!opts.stepsOnly && !stepExplicit && sawNumberedStep && !isNumberedStepLine(line)){ mode = "other"; return; }
+              if (isNumberedStepLine(line)) sawNumberedStep = true;
               pushStep(line, steps);
               return;
             }
             if (mode === "ing"){
               if (opts.ingredientsOnly){ ingRaw.push(line); return; }
               var g = groupOf(line);
-              if (g && g.rest && isStepSentence(g.rest)){ pushStep(line, steps); mode = "step"; return; }
-              if (!g && isStepSentence(line) && !groupHeadingName(line)){ pushStep(line, steps); mode = "step"; return; }
+              if (g && g.rest && isStepSentence(g.rest)){ if (isNumberedStepLine(line)) sawNumberedStep = true; pushStep(line, steps); mode = "step"; stepExplicit = false; return; }
+              if (!g && isStepSentence(line) && !groupHeadingName(line)){
+                /* 材料欄で手順文が始まった場合も、番号付きかどうかを記録する。ただし番号無し手順文への移行は、直前が材料だった場合のみ（通常の移行） */
+                if (isNumberedStepLine(line)) sawNumberedStep = true;
+                pushStep(line, steps); mode = "step"; stepExplicit = false; return;
+              }
               if (isAmountOnly(line) && ingRaw.length){
                 ingRaw[ingRaw.length - 1] = ingRaw[ingRaw.length - 1] + " " + line;
                 return;
@@ -961,9 +1049,9 @@
             }
             /* タイトル行の次に来た分量付きの短い行は材料とみなす（見出しが無いJina等） */
             if (title && isIngredientLike(line)){ ingRaw.push(line); mode = "ing"; return; }
-            if (/^[0-9０-９]+[\.．、\)）]/.test(line) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(line) || isStepSentence(line)){ pushStep(line, steps); mode = "step"; return; }
+            if (/^[0-9０-９]+[\.．、\)）]/.test(line) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(line) || isStepSentence(line)){ if (isNumberedStepLine(line)) sawNumberedStep = true; pushStep(line, steps); mode = "step"; stepExplicit = false; return; }
             if (line.length <= 40) ingRaw.push(line);
-            else pushStep(line, steps);
+            else { pushStep(line, steps); mode = "step"; stepExplicit = false; }
           });
           var deduped = [];
           steps.forEach(function(s){
@@ -1012,7 +1100,11 @@
           var out = [];
           String(text || "").split(/\r?\n/).forEach(function(l){
             var c = cleanLine(l);
-            if (c) pushStep(c, out);
+            if (!c) return;
+            if (isJunkLine(c)) return;
+            if (isSectionEndHeading(c)) return;
+            if (isTipLine(c)) return;
+            pushStep(c, out);
           });
           return out;
         }
@@ -1070,8 +1162,11 @@
             var txt = (el.textContent || "").trim();
             if (/^h[1-6]$/.test(tag)) break;
             var innerHead = el.querySelector ? el.querySelector("h1,h2,h3,h4,h5,h6") : null;
-            if (innerHead && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順)/.test(innerHead.textContent || "") && (innerHead.textContent || "").trim().length <= 30) break;
-            if (txt.length <= 30 && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順)/.test(txt)) break;
+            if (innerHead && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順|つくれぽ|キーワード|似たレシピ|その他のレシピ|作者|公開日|関連|おすすめ)/.test(innerHead.textContent || "") && (innerHead.textContent || "").trim().length <= 40) break;
+            if (innerHead && isSectionEndHeading((innerHead.textContent || "").trim())) break;
+            if (txt.length <= 40 && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順|つくれぽ|キーワード|似たレシピ|その他のレシピ|作者について|公開日)/.test(txt)) break;
+            if (txt.length <= 40 && isSectionEndHeading(txt)) break;
+            if (txt.length <= 400 && isJunkLine(txt)) { el = el.nextElementSibling; continue; }
             var lis = el.querySelectorAll ? el.querySelectorAll("li") : [];
             if (lis.length){
               Array.prototype.forEach.call(lis, function(li){
