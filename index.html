@@ -1,0 +1,1772 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>レシピとお買い物メモ</title>
+    <style>
+      :root{
+        --bg:#FBEEDC;
+        --bg2:#F7DFC0;
+        --surface:#FFFDF7;
+        --surface2:#FFF4E2;
+        --ink:#42260F;
+        --ink-soft:#6E4A26;
+        --accent:#D96F1E;
+        --accent-dark:#B4550E;
+        --accent-soft:#FBD9A8;
+        --brown:#8A5A33;
+        --line:#EAC794;
+        --good:#4E7A2E;
+        --good-soft:#E3EFD2;
+        --danger:#B23A2A;
+        --shadow:0 4px 18px rgba(122,72,20,.16);
+        --radius:20px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#241708;
+          --bg2:#2E1D0B;
+          --surface:#38250F;
+          --surface2:#422C13;
+          --ink:#FDEBD2;
+          --ink-soft:#EBCB9E;
+          --accent:#F09A4A;
+          --accent-dark:#F7B878;
+          --accent-soft:#5A3A17;
+          --brown:#D9A86C;
+          --line:#6B4A24;
+          --good:#A8CE7E;
+          --good-soft:#33431C;
+          --danger:#F08A76;
+          --shadow:0 4px 18px rgba(0,0,0,.45);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ font-size:19px; }
+      body{
+        margin:0;
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo UI","Meiryo",sans-serif;
+        font-weight:700;
+        color:var(--ink);
+        background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+        background-attachment:fixed;
+        line-height:1.65;
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height:3rem; }
+      button{ font-family:inherit; font-weight:800; cursor:pointer; }
+      input, textarea{ font-family:inherit; font-weight:700; color:var(--ink); }
+      .wrap{ max-width:860px; margin:0 auto; padding:20px 16px 64px; }
+
+      /* ---------- 見出し ---------- */
+      .lead{ text-align:center; padding:14px 4px 6px; }
+      .lead h1{ font-size:2rem; font-weight:800; margin:0 0 6px; letter-spacing:.02em; }
+      .lead h1 .orange{ color:var(--accent); }
+      .lead p{ font-size:1.05rem; color:var(--ink-soft); margin:0; }
+
+      /* ---------- カード共通 ---------- */
+      .card{
+        background:var(--surface);
+        border:3px solid var(--line);
+        border-radius:var(--radius);
+        box-shadow:var(--shadow);
+        padding:22px 20px;
+        margin-top:22px;
+      }
+      .card h2{
+        font-size:1.45rem; font-weight:800; margin:0 0 6px;
+        display:flex; align-items:center; gap:10px;
+      }
+      .card h2 .num{
+        flex:0 0 auto; width:44px; height:44px; border-radius:50%;
+        background:var(--accent); color:#fff;
+        display:inline-flex; align-items:center; justify-content:center;
+        font-size:1.3rem;
+      }
+      @media (prefers-color-scheme: dark){ .card h2 .num{ color:#2A1A08; } }
+      .hint{ font-size:1rem; color:var(--ink-soft); margin:4px 0 14px; }
+
+      /* ---------- タブ ---------- */
+      .tabs{ display:flex; gap:10px; flex-wrap:wrap; }
+      .tab{
+        flex:1 1 150px; min-height:60px;
+        font-size:1.1rem; border-radius:14px;
+        border:3px solid var(--line); background:var(--surface2); color:var(--ink-soft);
+        padding:10px 8px;
+      }
+      .tab[aria-selected="true"]{ background:var(--accent); border-color:var(--accent-dark); color:#fff; }
+      @media (prefers-color-scheme: dark){ .tab[aria-selected="true"]{ color:#2A1A08; } }
+      .panel{ margin-top:18px; }
+      .panel[hidden]{ display:none; }
+
+      .field label{ display:block; font-size:1.05rem; margin-bottom:6px; }
+      .text-input, .text-area{
+        width:100%; font-size:1.1rem; padding:14px 16px;
+        border:3px solid var(--line); border-radius:14px; background:var(--surface);
+      }
+      .text-area{ min-height:150px; resize:vertical; line-height:1.7; }
+      .text-input:focus, .text-area:focus{ outline:3px solid var(--accent-soft); border-color:var(--accent); }
+
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        border-radius:14px; border:3px solid transparent;
+        font-size:1.1rem; padding:12px 22px; min-height:58px;
+        background:var(--accent); color:#fff;
+      }
+      @media (prefers-color-scheme: dark){ .btn{ color:#2A1A08; } }
+      .btn:active{ transform:scale(.98); }
+      .btn.sub{ background:var(--surface2); color:var(--ink); border-color:var(--line); }
+      .btn.good{ background:var(--good); color:#fff; }
+      @media (prefers-color-scheme: dark){ .btn.good{ color:#16240A; } }
+      .btn.wide{ width:100%; }
+      .btn-row{ display:flex; gap:12px; flex-wrap:wrap; margin-top:14px; }
+      .btn-row .btn{ flex:1 1 200px; }
+
+      .status{
+        margin-top:14px; font-size:1.05rem; padding:12px 16px; border-radius:12px;
+        background:var(--surface2); border:2px dashed var(--line); display:none;
+      }
+      .status.show{ display:block; }
+      .status.err{ border-color:var(--danger); color:var(--danger); }
+
+      /* ---------- 料理名 ---------- */
+      .title-input{
+        width:100%; font-size:1.7rem; font-weight:800; text-align:center;
+        border:none; border-bottom:4px solid var(--accent-soft);
+        background:transparent; padding:8px 4px 12px;
+      }
+      .title-input:focus{ outline:none; border-bottom-color:var(--accent); }
+      .servings-row{ display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; font-size:1.1rem; flex-wrap:wrap; }
+      .servings-row input{ width:90px; text-align:center; font-size:1.2rem; padding:8px; border:3px solid var(--line); border-radius:12px; background:var(--surface); }
+
+      /* ---------- 材料リスト ---------- */
+      .progress-line{ font-size:1.15rem; text-align:center; background:var(--good-soft); border-radius:12px; padding:10px; margin-bottom:14px; }
+      .progress-line strong{ font-size:1.35rem; color:var(--good); }
+      ul.ingredients{ list-style:none; margin:0; padding:0; }
+      li.ing{
+        display:flex; align-items:center; gap:10px;
+        padding:10px 6px; border-bottom:2px solid var(--line);
+        min-height:72px;
+      }
+      li.ing:last-child{ border-bottom:none; }
+      li.ing .del{
+        flex:0 0 auto; width:48px; height:48px; border-radius:50%;
+        border:2px solid var(--line); background:var(--surface2); color:var(--ink-soft);
+        font-size:1.2rem; line-height:1; padding:0;
+      }
+      li.ing .names{ flex:1 1 auto; display:flex; flex-wrap:wrap; gap:4px 12px; min-width:0; }
+      li.ing input.name{
+        flex:1 1 170px; min-width:0; font-size:1.2rem; font-weight:800;
+        border:none; background:transparent; padding:8px 4px; min-height:48px;
+      }
+      li.ing input.amount{
+        flex:0 1 180px; min-width:110px; font-size:1.05rem;
+        border:none; background:transparent; padding:8px 4px; color:var(--ink-soft); min-height:48px;
+      }
+      li.ing input.name:focus, li.ing input.amount:focus{ outline:3px solid var(--accent-soft); border-radius:8px; }
+      li.ing.done input.name{ text-decoration:line-through; opacity:.55; }
+      li.ing.done input.amount{ text-decoration:line-through; opacity:.55; }
+      /* チェックボックスは材料の右横・大きく */
+      li.ing label.check{
+        flex:0 0 auto; display:flex; align-items:center; gap:8px;
+        min-height:56px; padding:6px 4px 6px 10px; cursor:pointer;
+        font-size:1rem; color:var(--good);
+      }
+      li.ing input[type="checkbox"]{
+        width:46px; height:46px; flex:0 0 auto;
+        accent-color:var(--good); cursor:pointer; margin:0;
+      }
+      .add-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+      .add-row input{ flex:1 1 160px; min-width:0; max-width:100%; font-size:1.05rem; padding:12px 14px; border:3px solid var(--line); border-radius:12px; background:var(--surface); min-height:56px; }
+      .add-row .btn{ flex:0 0 auto; }
+
+      /* ---------- 作り方 ---------- */
+      ol.steps{ list-style:none; margin:0; padding:0; counter-reset:step; }
+      li.step{ display:flex; gap:12px; padding:12px 0; border-bottom:2px solid var(--line); }
+      li.step:last-child{ border-bottom:none; }
+      li.step .badge{
+        flex:0 0 auto; width:46px; height:46px; border-radius:50%;
+        background:var(--brown); color:#fff; font-size:1.25rem; font-weight:800;
+        display:flex; align-items:center; justify-content:center; margin-top:4px;
+      }
+      @media (prefers-color-scheme: dark){ li.step .badge{ color:#2A1A08; background:var(--accent-soft); } }
+      li.step textarea{
+        flex:1 1 auto; min-width:0; font-size:1.12rem; line-height:1.7;
+        border:none; background:transparent; resize:vertical; min-height:64px; padding:8px 4px;
+      }
+      li.step textarea:focus{ outline:3px solid var(--accent-soft); border-radius:8px; }
+      li.step .del{
+        flex:0 0 auto; width:48px; height:48px; border-radius:50%; align-self:flex-start;
+        border:2px solid var(--line); background:var(--surface2); color:var(--ink-soft); font-size:1.2rem; padding:0;
+      }
+
+      /* ---------- 共有 ---------- */
+      .share-note{ font-size:1rem; color:var(--ink-soft); }
+      .danger-zone{ text-align:center; margin-top:26px; }
+      .danger-zone button{
+        background:none; border:none; color:var(--danger); font-size:1rem;
+        text-decoration:underline; min-height:48px; padding:10px 16px;
+      }
+      .confirm-box{
+        display:none; margin-top:12px; background:var(--surface); border:3px solid var(--danger);
+        border-radius:16px; padding:18px;
+      }
+      .confirm-box.show{ display:block; }
+      .confirm-box p{ font-size:1.1rem; margin:0 0 12px; }
+
+      /* ---------- 画面切り替え ---------- */
+      .screen-nav{ display:flex; gap:10px; margin-top:20px; }
+      .screen-tab{
+        flex:1 1 0; min-height:62px; font-size:1.12rem; border-radius:14px;
+        border:3px solid var(--line); background:var(--surface2); color:var(--ink-soft);
+        padding:10px 6px; box-shadow:var(--shadow);
+      }
+      .screen-tab[aria-selected="true"]{ background:var(--accent); border-color:var(--accent-dark); color:#fff; }
+      @media (prefers-color-scheme: dark){ .screen-tab[aria-selected="true"]{ color:#2A1A08; } }
+      .swipe-hint{ text-align:center; color:var(--ink-soft); font-size:.98rem; margin:10px 2px 0; }
+      [hidden]{ display:none !important; }
+
+      /* ---------- ジャンル・保存 ---------- */
+      .save-row{ display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+      .save-row label{ font-size:1.05rem; }
+      .genre-select{
+        font-size:1.1rem; font-weight:700; font-family:inherit;
+        padding:10px 12px; min-height:56px;
+        border:3px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink);
+      }
+      .genre-select:focus{ outline:3px solid var(--accent-soft); border-color:var(--accent); }
+
+      /* ---------- ジャンルの切り替えチップ ---------- */
+      .chips{ display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 6px; }
+      .chip{
+        min-height:52px; padding:8px 18px; border-radius:999px;
+        border:3px solid var(--line); background:var(--surface2); color:var(--ink-soft);
+        font-size:1.02rem;
+      }
+      .chip[aria-selected="true"]{ background:var(--accent); border-color:var(--accent-dark); color:#fff; }
+      @media (prefers-color-scheme: dark){ .chip[aria-selected="true"]{ color:#2A1A08; } }
+
+      /* ---------- 保存レシピのアコーディオン ---------- */
+      .acc{ border:3px solid var(--line); border-radius:16px; margin-top:12px; background:var(--surface); overflow:hidden; }
+      .acc-head{
+        width:100%; display:flex; align-items:center; gap:10px;
+        background:var(--surface2); border:none; padding:12px 16px;
+        font-size:1.25rem; color:var(--ink); text-align:left; min-height:66px;
+      }
+      .acc-title{ flex:1 1 auto; min-width:0; }
+      .acc-genre{
+        flex:0 0 auto; font-size:.92rem; font-weight:800;
+        background:var(--accent-soft); color:var(--ink);
+        border-radius:999px; padding:4px 12px;
+      }
+      .acc-chev{ flex:0 0 auto; color:var(--accent-dark); font-size:1.1rem; }
+      .acc-body{ padding:16px 18px 18px; border-top:2px solid var(--line); }
+      .acc-body h3{ font-size:1.12rem; margin:16px 0 6px; }
+      .acc-body h3:first-of-type{ margin-top:10px; }
+      .acc-body ul, .acc-body ol{ margin:0; padding-left:1.5em; font-size:1.05rem; }
+      .acc-body li{ padding:3px 0; }
+      .acc-meta{ color:var(--ink-soft); font-size:1rem; margin:0; }
+      .genre-edit{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+      .genre-edit label{ font-size:1.02rem; }
+
+      footer{ text-align:center; color:var(--ink-soft); font-size:.95rem; margin-top:34px; }
+
+      @media (max-width:560px){
+        html{ font-size:18px; }
+        .lead h1{ font-size:1.65rem; }
+        .card{ padding:18px 14px; }
+        li.ing{ flex-wrap:wrap; }
+        li.ing label.check{ margin-left:auto; }
+        .add-row input{ flex:1 1 100%; }
+        .add-row .btn{ flex:1 1 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="lead">
+        <h1>🍳 レシピと<span class="orange">お買い物メモ</span></h1>
+        <p>レシピのアドレス（URL）を貼ってボタンを押すと、材料と作り方が自動で入ります。<br />お買い物では、買えた材料にチェックを入れてね。<br />作ったレシピは「保存する」ボタンでためておけます。</p>
+      </div>
+
+      <nav class="screen-nav" aria-label="画面の切り替え">
+        <button class="screen-tab" id="navEdit" type="button" aria-selected="true">✏️ レシピを作る</button>
+        <button class="screen-tab" id="navLib" type="button" aria-selected="false">📚 保存したレシピ<span id="libCount"></span></button>
+      </nav>
+      <p class="swipe-hint">画面を右へスライドすると「保存したレシピ」の画面に移ります（左へスライドで戻ります）</p>
+
+      <div id="screen-edit">
+      <!-- 1. 取り込み -->
+      <section class="card" aria-labelledby="h-import">
+        <h2 id="h-import"><span class="num">1</span>料理を取り込む</h2>
+        <p class="hint">作りたい料理のページのアドレスを貼って、「自動で読み取る」を押してください。材料と作り方が自動で入ります。</p>
+        <div class="tabs" role="tablist" aria-label="取り込み方法">
+          <button class="tab" role="tab" id="tab-url" aria-selected="true" aria-controls="panel-url">🌐 アドレスで自動</button>
+          <button class="tab" role="tab" id="tab-photo" aria-selected="false" aria-controls="panel-photo">📷 写真・手書きで読み取る</button>
+          <button class="tab" role="tab" id="tab-manual" aria-selected="false" aria-controls="panel-manual">✏️ 手で書く</button>
+        </div>
+
+        <div class="panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url">
+          <div class="field">
+            <label for="urlInput">レシピページのアドレス（URL）を貼ってください</label>
+            <input class="text-input" id="urlInput" type="url" inputmode="url" placeholder="https://… レシピのアドレス" autocomplete="off" />
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="autoFetchBtn" type="button" style="flex:1 1 100%; min-height:68px; font-size:1.25rem;">🔍 URLから自動で読み取る</button>
+          </div>
+          <p class="hint" style="margin:10px 0 0;">クックパッド、クラシル、楽天レシピ、白ごはん.com など、多くのレシピサイトに対応しています。読み取りには少し時間がかかることがあります。サイトによっては読み取りを防いでいるため、そのときは下の「文字を貼る方法」を使ってください。</p>
+          <div class="status" id="urlStatus" role="status"></div>
+          <div class="btn-row">
+            <button class="btn sub" id="openUrlBtn" type="button">レシピページを開いて確認する</button>
+            <button class="btn sub" id="undoImportBtn" type="button" hidden>↩️ 取り込み前に戻す</button>
+          </div>
+          <details style="margin-top:20px; border-top:2px dashed var(--line); padding-top:16px;">
+            <summary style="font-size:1.05rem; cursor:pointer; padding:8px 0;">自動で取れなかったときは（文字を貼る方法）</summary>
+            <div class="field" style="margin-top:12px;">
+              <label for="pasteText">開いたページの文字をコピーして、ここに貼ってください</label>
+              <textarea class="text-area" id="pasteText" placeholder="レシピページの文章をコピーして、ここに貼り付けます"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn sub" id="parsePasteBtn" type="button">貼った文字から取り込む</button>
+            </div>
+            <p class="hint" style="margin:16px 0 0;">まとめて貼るとまざってしまうときは、材料と作り方を分けて貼ってください（まざりません）。</p>
+            <div class="field" style="margin-top:10px;">
+              <label for="pasteIngText">材料だけの文字</label>
+              <textarea class="text-area" id="pasteIngText" placeholder="例：じゃがいも 4個&#10;たまねぎ 1個&#10;しょうゆ 大さじ3"></textarea>
+            </div>
+            <div class="field" style="margin-top:12px;">
+              <label for="pasteStepText">作り方だけの文字</label>
+              <textarea class="text-area" id="pasteStepText" placeholder="例：1 じゃがいもを切ります。&#10;2 鍋で煮ます。"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn sub" id="parseSplitBtn" type="button">分けて取り込む</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="panel" id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+          <p class="hint" style="margin-top:0;">手書きレシピや、レシピ本・印刷したレシピの写真を読み取って、材料と作り方に振り分けます。2枚以上（表と裏など）の写真もまとめて読み取れます。</p>
+          <p class="hint">※ 手書きの文字は、印刷された文字より読み取りの精度が下がります。読み取ったあとは、下の「材料」と「作り方」の欄でそのまま文字を直せるので、間違っているところは直して使ってくださいね。</p>
+          <div class="field">
+            <label for="ocrKind">写真の文字の種類</label>
+            <select class="genre-select" id="ocrKind">
+              <option value="hand" selected>手書きのレシピ</option>
+              <option value="print">印刷・本のレシピ</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn sub" id="choosePhotoBtn" type="button">🖼️ 写真を選ぶ（最大3枚）</button>
+            <button class="btn sub" id="takePhotoBtn" type="button">📷 カメラで撮る</button>
+            <button class="btn sub" id="clearPhotoBtn" type="button">写真を消す</button>
+          </div>
+          <input class="text-input" id="photoInput" type="file" accept="image/*" multiple hidden />
+          <input class="text-input" id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+          <div id="photoPreview"></div>
+          <div class="btn-row">
+            <button class="btn" id="ocrBtn" type="button" style="flex:1 1 100%; min-height:64px; font-size:1.2rem;">📷 写真を読み取る</button>
+          </div>
+          <div class="status" id="photoStatus" role="status"></div>
+          <div id="ocrFix" hidden>
+            <div class="field" style="margin-top:14px;">
+              <label for="ocrText">読み取った文字（間違いがあれば、ここで直してから下のボタンを押せます）</label>
+              <textarea class="text-area" id="ocrText"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn sub" id="ocrParseBtn" type="button">直した文字で取り込み直す</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+          <p class="hint" style="margin-top:0;">下の「材料」と「作り方」の欄に、そのまま書き足したり直したりできます。新しい料理にするときは、いちばん下の「ぜんぶ消す」ボタンを使ってください。</p>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn sub" id="sampleBtn" type="button">おためしレシピ（肉じゃが）を入れる</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 材料・お買い物 -->
+      <section class="card" aria-labelledby="h-recipe">
+        <h2 id="h-recipe"><span class="num">2</span>材料とお買い物</h2>
+        <input class="title-input" id="recipeTitle" type="text" value="肉じゃが" aria-label="料理の名前" />
+        <div class="servings-row">
+          <label for="servingsInput">何人分ですか？</label>
+          <input id="servingsInput" type="text" inputmode="numeric" value="4人分" aria-label="何人分" />
+        </div>
+        <div class="save-row">
+          <label for="genreSelect">ジャンル</label>
+          <select class="genre-select" id="genreSelect" aria-label="このレシピのジャンル">
+            <option value="麺料理">麺料理</option>
+            <option value="肉料理" selected>肉料理</option>
+            <option value="魚料理">魚料理</option>
+            <option value="野菜料理">野菜料理</option>
+            <option value="デザート">デザート</option>
+            <option value="その他">その他</option>
+          </select>
+          <button class="btn good" id="saveRecipeBtn" type="button">💾 このレシピを保存する</button>
+        </div>
+        <div class="status" id="saveStatus" role="status"></div>
+        <div style="height:16px;"></div>
+        <div class="progress-line" id="progressLine">買えたもの： <strong>0 / 10</strong></div>
+        <ul class="ingredients" id="ingList"></ul>
+        <div class="add-row">
+          <input id="newIngName" type="text" placeholder="材料の名前（例：たまねぎ）" aria-label="新しい材料の名前" />
+          <input id="newIngAmount" type="text" placeholder="量（例：2個）" aria-label="新しい材料の量" />
+          <button class="btn" id="addIngBtn" type="button">＋ 追加</button>
+        </div>
+      </section>
+
+      <!-- 3. 作り方 -->
+      <section class="card" aria-labelledby="h-steps">
+        <h2 id="h-steps"><span class="num">3</span>作り方</h2>
+        <p class="hint">材料の下が作り方です。文字はそのまま直せます。</p>
+        <ol class="steps" id="stepList"></ol>
+        <div class="add-row">
+          <input id="newStepText" type="text" placeholder="新しい手順を書く" aria-label="新しい手順" />
+          <button class="btn" id="addStepBtn" type="button">＋ 追加</button>
+        </div>
+      </section>
+
+      <!-- 4. 共有 -->
+      <section class="card" aria-labelledby="h-share">
+        <h2 id="h-share"><span class="num">4</span>家族に送る</h2>
+        <p class="share-note">レシピを画像やPDFにして保存できます。保存したものを、LINEやメールで家族に送ってください。</p>
+        <div class="btn-row">
+          <button class="btn good" id="dlImgBtn" type="button">🖼️ 画像で保存する</button>
+          <button class="btn good" id="dlPdfBtn" type="button">📄 PDFで保存する</button>
+        </div>
+        <div class="status" id="shareStatus" role="status"></div>
+      </section>
+
+      <div class="danger-zone">
+        <button id="clearBtn" type="button">ぜんぶ消して、新しい料理にする</button>
+        <div class="confirm-box" id="confirmBox">
+          <p>今のレシピをぜんぶ消します。よろしいですか？</p>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" id="confirmYes" type="button" style="background:var(--danger);">消す</button>
+            <button class="btn sub" id="confirmNo" type="button">やめる</button>
+          </div>
+        </div>
+      </div>
+
+      </div><!-- /screen-edit -->
+
+      <!-- 保存したレシピ -->
+      <div id="screen-library" hidden>
+        <section class="card" aria-labelledby="h-library">
+          <h2 id="h-library"><span class="num">📚</span>保存したレシピ</h2>
+          <p class="hint">料理名をタップすると、中身が開きます。ジャンルは後から変えられます。</p>
+          <div class="field">
+            <label for="libSearch">料理名や材料で探す</label>
+            <input class="text-input" id="libSearch" type="search" placeholder="例：肉じゃが、じゃがいも" autocomplete="off" />
+          </div>
+          <div style="height:14px;"></div>
+          <div class="chips" id="genreChips" role="tablist" aria-label="ジャンルで絞り込む">
+            <button class="chip" type="button" role="tab" data-genre="すべて" aria-selected="true">すべて</button>
+            <button class="chip" type="button" role="tab" data-genre="麺料理" aria-selected="false">麺料理</button>
+            <button class="chip" type="button" role="tab" data-genre="肉料理" aria-selected="false">肉料理</button>
+            <button class="chip" type="button" role="tab" data-genre="魚料理" aria-selected="false">魚料理</button>
+            <button class="chip" type="button" role="tab" data-genre="野菜料理" aria-selected="false">野菜料理</button>
+            <button class="chip" type="button" role="tab" data-genre="デザート" aria-selected="false">デザート</button>
+            <button class="chip" type="button" role="tab" data-genre="その他" aria-selected="false">その他</button>
+          </div>
+          <p class="hint" id="libEmpty">まだ保存したレシピがありません。「レシピを作る」画面で作って、材料の上にある「このレシピを保存する」ボタンを押してね。</p>
+          <p class="hint" id="libNone" style="display:none;">その条件のレシピは見つかりませんでした。検索の言葉やジャンルを変えてみてください。</p>
+          <div id="libList"></div>
+        </section>
+      </div>
+
+      <footer>保存したレシピと材料のチェックは、この画面を開いている間だけ覚えています。ずっと残したいレシピは、画像やPDFでも保存してください。</footer>
+    </div>
+
+    <script>
+      (function(){
+        "use strict";
+
+        /* ============ 状態（この画面を開いている間だけ） ============ */
+        var state = {
+          ingredients: [],
+          steps: []
+        };
+
+        var SAMPLE = {
+          title: "肉じゃが",
+          servings: "4人分",
+          genre: "肉料理",
+          ingredients: [
+            { name:"じゃがいも", amount:"4個" },
+            { name:"たまねぎ", amount:"1個" },
+            { name:"にんじん", amount:"1本" },
+            { name:"牛こま切れ肉", amount:"200g" },
+            { name:"しらたき", amount:"1袋" },
+            { name:"サラダ油", amount:"大さじ1" },
+            { name:"水", amount:"300ml" },
+            { name:"しょうゆ", amount:"大さじ3" },
+            { name:"砂糖", amount:"大さじ2" },
+            { name:"みりん", amount:"大さじ2" }
+          ],
+          steps: [
+            "じゃがいもとにんじんは一口大に切り、たまねぎはくし形に切ります。しらたきは下ゆでして食べやすく切ります。",
+            "鍋にサラダ油を熱し、牛肉を炒めます。色が変わったら、じゃがいも・にんじん・たまねぎを加えてさらに炒めます。",
+            "水を加えて煮立ったらアクを取り、しょうゆ・砂糖・みりんとしらたきを入れます。",
+            "落としぶたをして弱めの中火で15分ほど煮たら、火を止めて10分おき、味をなじませてできあがりです。"
+          ]
+        };
+
+        var ingList = document.getElementById("ingList");
+        var stepList = document.getElementById("stepList");
+        var progressLine = document.getElementById("progressLine");
+
+        /* ============ 描画 ============ */
+        function renderIngredients(){
+          ingList.innerHTML = "";
+          state.ingredients.forEach(function(ing, idx){
+            var li = document.createElement("li");
+            li.className = "ing" + (ing.checked ? " done" : "");
+
+            var del = document.createElement("button");
+            del.type = "button"; del.className = "del"; del.textContent = "×";
+            del.setAttribute("aria-label", ing.name + "を消す");
+            del.addEventListener("click", function(){
+              state.ingredients.splice(idx, 1); renderIngredients();
+            });
+
+            var names = document.createElement("div"); names.className = "names";
+            var nameIn = document.createElement("input");
+            nameIn.type = "text"; nameIn.className = "name"; nameIn.value = ing.name;
+            nameIn.setAttribute("aria-label", "材料の名前");
+            nameIn.addEventListener("input", function(){ ing.name = nameIn.value; });
+            var amtIn = document.createElement("input");
+            amtIn.type = "text"; amtIn.className = "amount"; amtIn.value = ing.amount || "";
+            amtIn.placeholder = "量"; amtIn.setAttribute("aria-label", "量");
+            amtIn.addEventListener("input", function(){ ing.amount = amtIn.value; });
+            names.appendChild(nameIn); names.appendChild(amtIn);
+
+            var label = document.createElement("label"); label.className = "check";
+            var cb = document.createElement("input");
+            cb.type = "checkbox"; cb.checked = !!ing.checked;
+            cb.setAttribute("aria-label", ing.name + "を買えた");
+            cb.addEventListener("change", function(){
+              ing.checked = cb.checked; li.classList.toggle("done", cb.checked); renderProgress();
+            });
+            var span = document.createElement("span"); span.textContent = "買えた";
+            label.appendChild(span); label.appendChild(cb);
+
+            li.appendChild(del); li.appendChild(names); li.appendChild(label);
+            ingList.appendChild(li);
+          });
+          renderProgress();
+        }
+
+        function renderProgress(){
+          var done = state.ingredients.filter(function(i){ return i.checked; }).length;
+          progressLine.innerHTML = state.ingredients.length === 0
+            ? "材料はまだありません"
+            : "買えたもの： <strong>" + done + " / " + state.ingredients.length + "</strong>" + (done === state.ingredients.length && done > 0 ? "　🎉 ぜんぶ買えました！" : "");
+        }
+
+        function renderSteps(){
+          stepList.innerHTML = "";
+          state.steps.forEach(function(text, idx){
+            var li = document.createElement("li"); li.className = "step";
+            var badge = document.createElement("span"); badge.className = "badge"; badge.textContent = idx + 1;
+            var ta = document.createElement("textarea");
+            ta.value = text; ta.setAttribute("aria-label", "手順 " + (idx + 1));
+            ta.addEventListener("input", function(){
+              state.steps[idx] = ta.value;
+              ta.style.height = "auto"; ta.style.height = Math.max(64, ta.scrollHeight) + "px";
+            });
+            var del = document.createElement("button");
+            del.type = "button"; del.className = "del"; del.textContent = "×";
+            del.setAttribute("aria-label", "手順 " + (idx + 1) + " を消す");
+            del.addEventListener("click", function(){
+              state.steps.splice(idx, 1); renderSteps();
+            });
+            li.appendChild(badge); li.appendChild(ta); li.appendChild(del);
+            stepList.appendChild(li);
+            ta.style.height = "auto"; ta.style.height = Math.max(64, ta.scrollHeight) + "px";
+          });
+        }
+
+        function loadRecipe(r){
+          document.getElementById("recipeTitle").value = r.title || "料理名";
+          document.getElementById("servingsInput").value = r.servings || "";
+          if (r.genre) document.getElementById("genreSelect").value = r.genre;
+          state.ingredients = (r.ingredients || []).map(function(i){
+            return { name: i.name || "", amount: i.amount || "", checked: false };
+          });
+          state.steps = (r.steps || []).slice();
+          renderIngredients(); renderSteps();
+          document.getElementById("h-recipe").scrollIntoView({ behavior:"smooth", block:"start" });
+        }
+
+        /* ============ タブ ============ */
+        var tabs = [
+          { tab:"tab-url", panel:"panel-url" },
+          { tab:"tab-photo", panel:"panel-photo" },
+          { tab:"tab-manual", panel:"panel-manual" }
+        ];
+        tabs.forEach(function(t){
+          document.getElementById(t.tab).addEventListener("click", function(){
+            tabs.forEach(function(o){
+              var on = o.tab === t.tab;
+              document.getElementById(o.tab).setAttribute("aria-selected", on ? "true" : "false");
+              document.getElementById(o.panel).hidden = !on;
+            });
+          });
+        });
+
+        /* ============ 文字からの取り込み（解析） ============
+           方針（いろいろなサイト・手書きの読み取りに対応）：
+           ・見出しは行の途中（「作り方 1. …」）や読み間違い（材科→材料）でも拾う
+           ・「作り方」以降は材料に入れない。材料欄の手順文は作り方へ回す
+           ・【A】【B】(A) A: は材料名に（A）と付けて残し、記号だけの行は材料にしない
+           ・「調味料」などの小見出しは材料にしない
+           ・分量だけの行（手書きOCRで名前と分量が別行になる）は前の材料にくっつける
+           ・「・」「、」で区切られた材料や、行内に並んだ番号付き手順は1つずつに分ける */
+        function cleanLine(s){
+          return String(s)
+            .replace(/^[\s　・●○◎◆◇■□\-\*＊>＞★☆※「」『』]+/, "")
+            .replace(/[…‥]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+        function toHalfNum(s){
+          return String(s).replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+        }
+        /* 名前と分量を分ける（大さじ・小さじ・個・g・適量・1/2個・2枚（300g）などに対応） */
+        function splitNameAmount(line){
+          var s = String(line).trim();
+          var m = s.match(/^(.*?)[\s　]+((?:各|約)?\s*(?:大さじ|小さじ|カップ|ティースプーン)?\s*[0-9０-９][^\s　]*)$/);
+          if (m && m[1].trim()) return { name: m[1].trim(), amount: m[2].trim() };
+          var m2 = s.match(/^(.*?)[\s　]+(適量|少々|ひとつまみ|ふたつまみ|適宜|お好みで|お好みの量|少し|少なめ|多め|お好み)$/);
+          if (m2 && m2[1].trim()) return { name: m2[1].trim(), amount: m2[2].trim() };
+          var m3 = s.match(/^(適量|少々|ひとつまみ|ふたつまみ|適宜|お好みで)$/);
+          if (m3) return { name: "", amount: m3[1] };
+          var m4 = s.match(/^((?:大さじ|小さじ|カップ)?\s*[0-9０-９][^\s　]*)$/);
+          if (m4) return { name: "", amount: m4[1].trim() };
+          return { name: s, amount: "" };
+        }
+        function isAmountOnly(line){
+          var sa = splitNameAmount(line);
+          return !!sa.amount && !sa.name;
+        }
+        var STEP_VERB_RE = /(します|しました|しましょう|してください|ください|なります|できます|おきます|おいて|ておく|ておきます|加える|加えます|入れる|入れます|炒める|炒めます|煮る|煮ます|煮て|焼く|焼きます|焼いて|切る|切ります|切って|刻む|刻みます|混ぜる|混ぜます|混ぜて|あえる|和える|和えます|のせる|のせます|盛る|盛ります|盛り付ける|盛り付けます|冷ます|冷やす|冷やします|茹でる|ゆでる|茹でます|揚げる|揚げます|蒸す|蒸します|漬ける|漬けます|洗う|洗います|むく|むきます|絞る|絞ります|ほぐす|ほぐします|溶かす|溶かします|溶く|溶きます|ふる|振る|振ります|かける|かけます|添える|添えます|取り出す|取り出します|なじませる|なじませます|する|します|させる|おく|置く|置きます|巻く|巻きます|包む|包みます)$/;
+        /* 手順文らしい行かどうか */
+        function isStepSentence(line){
+          if (/。/.test(line)) return true;
+          if (STEP_VERB_RE.test(line)) return true;
+          if (/を.+?(して|します|してください|ください)/.test(line)) return true;
+          if (line.length >= 45) return true;
+          return false;
+        }
+        /* 分量付きの短い行（作り方の欄に紛れた調味料など）かどうか */
+        function isIngredientLike(line){
+          if (line.length > 28 || /。/.test(line) || STEP_VERB_RE.test(line)) return false;
+          var sa = splitNameAmount(line);
+          return !!sa.amount && !!sa.name && sa.name.length <= 20;
+        }
+        /* 見出し判定用に飾りと空白を取る */
+        function headText(line){
+          return String(line).replace(/[\s　【】\[\]■●○◎◆◇★☆※:：・\-－]+/g, "");
+        }
+        function isIngHeading(line){
+          var h = headText(line);
+          if (/^(材料|ざいりょう|材科|材枓)/.test(h)) return true;
+          if (line.length <= 26 && /材料/.test(line) && !/作り方|つくり方/.test(line)) return true;
+          return false;
+        }
+        function isStepHeading(line){
+          var h = headText(line);
+          if (/^(作り方|つくり方|作りかた|作り万|調理手順|調理の手順|調理方法|手順|下準備|下ごしらえ|HOWTO|STEP)/.test(h)) return true;
+          if (line.length <= 26 && /(作り方|つくり方|作りかた|調理手順|調理の手順)/.test(line) && !/材料/.test(line)) return true;
+          return false;
+        }
+        function isOtherHeading(line){
+          var h = headText(line);
+          if (/^(ポイント|コツ|メモ|栄養|カロリー|注意|備考|アレンジ|保存方法|保存|冷凍|このレシピの|レシピのポイント)/.test(h)) return true;
+          return false;
+        }
+        function isSubHeading(line){
+          var h = headText(line);
+          return /^(調味料|合わせ調味料|具材|下味|タレ|ソース|トッピング|付け合わせ|飾り|薬味|その他|そのほか|仕上げ|盛り付け|添え物)$/.test(h);
+        }
+        function servingsOf(line){
+          var sv = line.match(/([0-9０-９]+)\s*人分/) || line.match(/([0-9０-９]+)\s*人前/);
+          return sv ? toHalfNum(sv[1]) + "人分" : "";
+        }
+        var GROUP_BRACKET = /^【\s*([^\]】]{1,6})\s*】\s*(.*)$/;
+        var GROUP_PAREN = /^[（(]\s*([A-Za-zＡ-Ｚａ-ｚ0-9０-９]{1,2})\s*[）)]\s*(.*)$/;
+        function groupOf(line){
+          var m = line.match(GROUP_BRACKET) || line.match(GROUP_PAREN);
+          if (m) return { group: m[1], rest: (m[2] || "").trim() };
+          var l = line.match(/^([A-Za-zＡ-Ｚａ-ｚ])[\s　・:：\.．](.+)$/);
+          if (l) return { group: l[1], rest: l[2].trim() };
+          return null;
+        }
+        /* 材料の生文字列リストに、記号グループの統合と名前／分量の分離を適用する */
+        function normalizeIngredients(rawList){
+          var out = [], group = "";
+          function withGroup(name, g){
+            if (!g) return name;
+            var esc = g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            if (new RegExp("[（(]" + esc + "[）)]$").test(name)) return name;
+            return name + "（" + g + "）";
+          }
+          (rawList || []).forEach(function(raw){
+            var line = cleanLine(String(raw).replace(/<[^>]+>/g, ""));
+            if (!line) return;
+            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (/^(材料|作り方|つくり方|調理|手順|ポイント|コツ)/.test(line)) return;
+            if (/^[A-Za-zＡ-Ｚａ-ｚ]$/.test(line)){ group = line; return; }
+            if (isSubHeading(line)){
+              var h = headText(line);
+              group = /^(タレ|ソース|下味|トッピング)$/.test(h) ? h : "";
+              return;
+            }
+            var g = groupOf(line);
+            var lineGroup = "";
+            if (g){
+              if (g.rest){
+                if (/^[（(].+[）)]$/.test(g.rest) && g.rest.length <= 10){ group = g.group; return; }
+                lineGroup = g.group; line = g.rest;
+              } else { group = g.group; return; }
+            }
+            var sa = splitNameAmount(line);
+            if (!sa.name){
+              if (sa.amount && out.length){
+                var last = out[out.length - 1];
+                last.amount = last.amount ? last.amount + " " + sa.amount : sa.amount;
+              }
+              return;
+            }
+            sa.name = withGroup(sa.name, lineGroup || group);
+            out.push(sa);
+          });
+          return out;
+        }
+        /* 1行の中に並んだ番号付き手順（「1. … 2. …」「①…②…」）を分ける */
+        function splitStepParts(line){
+          var parts = String(line).split(/(?=[①②③④⑤⑥⑦⑧⑨⑩⑪⑫])/);
+          if (parts.length > 1) return parts;
+          parts = String(line).split(/(?=\s[0-9０-９]{1,2}[\.．、\)）]\s)/);
+          return parts;
+        }
+        function pushStep(line, steps){
+          splitStepParts(line).forEach(function(part){
+            var s = part.trim().replace(/^[0-9０-９]+[\.．、\)）]\s*/, "")
+                        .replace(/^[0-9０-９]+\s+(?=\S)/, "")
+                        .replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]\s*/, "")
+                        .replace(/^[0-9０-９]{1,2}(?=[ぁ-んァ-ン一-鿿])(?![分秒時間])/, "")
+                        .replace(/^STEP\s*[0-9０-９]*[\.．:：]?\s*/i, "")
+                        .trim();
+            if (s) steps.push(s);
+          });
+        }
+        /* 「材料 じゃがいも 4個」「作り方 1. …」のように見出しと中身が同じ行にある場合に分ける */
+        function splitInlineHeading(line){
+          var m = line.match(/^(.{0,18}?(?:材料|作り方|つくり方|作りかた|調理手順|手順|ポイント|コツ|調味料|具材))(?:[（(][^）)]*[）)]|[：:\s]+)?\s+(.+)$/);
+          if (m && m[2].length >= 2) return [m[1].trim(), m[2].trim()];
+          return [line];
+        }
+        /* 「じゃがいも 4個・たまねぎ 1個」のように1行に並んだ材料を分ける（各々に分量がある場合だけ） */
+        function splitDotChunks(line){
+          var sep = line.indexOf("・") !== -1 ? "・" : (line.indexOf("、") !== -1 ? "、" : null);
+          if (!sep) return [line];
+          var chunks = line.split(sep).map(function(c){ return c.trim(); }).filter(function(c){ return c; });
+          if (chunks.length < 2) return [line];
+          var withAmt = chunks.filter(function(c){ return splitNameAmount(c).amount; }).length;
+          if (withAmt >= 2) return chunks;
+          return [line];
+        }
+        function parseRecipeText(text, opts){
+          opts = opts || {};
+          var rawLines = String(text)
+            .replace(/【\s*(材料|作り方|つくり方|作りかた|調味料|ポイント|コツ)\s*】/g, "$1")
+            .split(/\r?\n/);
+          var lines = [];
+          rawLines.forEach(function(raw){
+            var l = cleanLine(raw);
+            if (!l) return;
+            splitInlineHeading(l).forEach(function(part){
+              splitDotChunks(part).forEach(function(chunk){
+                var c = cleanLine(chunk);
+                if (c) lines.push(c);
+              });
+            });
+          });
+          var ingRaw = [], steps = [], mode = opts.stepsOnly ? "step" : (opts.ingredientsOnly ? "ing" : "pre"), title = "", servings = "";
+          lines.forEach(function(line){
+            var sv = servingsOf(line);
+            if (sv && !servings) servings = sv;
+            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (isOtherHeading(line)){ mode = "other"; return; }
+            if (!opts.ingredientsOnly && isStepHeading(line)){ mode = "step"; return; }
+            if (!opts.stepsOnly && isIngHeading(line)){ mode = "ing"; return; }
+            if (mode === "other") return;
+            if (mode === "step"){
+              if (/^【[^\]】]{1,6}】$/.test(line) || /^[（(][A-Za-zＡ-Ｚａ-ｚ0-9０-９]{1,2}[）)]$/.test(line)) return;
+              if (isSubHeading(line)) return;
+              if (isIngredientLike(line)) return;
+              pushStep(line, steps);
+              return;
+            }
+            if (mode === "ing"){
+              if (opts.ingredientsOnly){ ingRaw.push(line); return; }
+              var g = groupOf(line);
+              if (g && g.rest && isStepSentence(g.rest)){ pushStep(line, steps); return; }
+              if (!g && isStepSentence(line)){ pushStep(line, steps); return; }
+              if (isAmountOnly(line) && ingRaw.length){
+                ingRaw[ingRaw.length - 1] = ingRaw[ingRaw.length - 1] + " " + line;
+                return;
+              }
+              ingRaw.push(line);
+              return;
+            }
+            /* mode === "pre"（見出しが無い文章） */
+            if (/^https?:\/\//.test(line)) return;
+            if (/^(広告|ログイン|会員登録|お気に入り|ホーム|メニュー|検索|トップ|レシピ|クックパッド|クラシル|楽天レシピ|デリッシュ|Nadia|白ごはん|レシピブログ)$/.test(line)) return;
+            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (!title && line.length <= 30 && !/[0-9０-９]/.test(line) && !isStepSentence(line) && !isSubHeading(line)){
+              title = line.replace(/\s*[|｜].*$/, "").trim();
+              return;
+            }
+            if (/^[0-9０-９]+[\.．、\)）]/.test(line) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(line) || isStepSentence(line)){ pushStep(line, steps); mode = "step"; return; }
+            if (line.length <= 40) ingRaw.push(line);
+            else pushStep(line, steps);
+          });
+          var deduped = [];
+          steps.forEach(function(s){
+            if (!deduped.length || deduped[deduped.length - 1] !== s) deduped.push(s);
+          });
+          return { title: title, servings: servings, ingredients: normalizeIngredients(ingRaw), steps: deduped };
+        }
+
+        function showStatus(el, msg, isErr){
+          el.textContent = msg;
+          el.className = "status show" + (isErr ? " err" : "");
+        }
+
+        /* ============ 取り込み前に戻す ============ */
+        var importBackup = null;
+        function backupBeforeImport(){
+          importBackup = {
+            title: document.getElementById("recipeTitle").value,
+            servings: document.getElementById("servingsInput").value,
+            genre: document.getElementById("genreSelect").value,
+            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount }; }),
+            steps: state.steps.slice()
+          };
+          var ub = document.getElementById("undoImportBtn");
+          if (ub) ub.hidden = false;
+        }
+        document.getElementById("undoImportBtn").addEventListener("click", function(){
+          if (!importBackup) return;
+          loadRecipe(importBackup);
+          importBackup = null;
+          document.getElementById("undoImportBtn").hidden = true;
+          showStatus(document.getElementById("urlStatus"), "取り込み前に戻しました。", false);
+        });
+
+        /* ============ URLから自動で読み取る ============ */
+        function guessGenre(title, ings){
+          var hay = (title || "") + " " + (ings || []).map(function(i){ return i.name || i; }).join(" ");
+          if (/うどん|そば|ラーメン|パスタ|スパゲッティ|焼きそば|そうめん|麺|ヌードル/.test(hay)) return "麺料理";
+          if (/ケーキ|プリン|クッキー|アイス|ゼリー|デザート|パフェ|タルト|ムース|スイーツ/.test(hay)) return "デザート";
+          if (/鮭|さば|あじ|いわし|さんま|たら|まぐろ|かつお|ぶり|鯛|魚|サーモン|しらす|えび|いか|たこ/.test(hay) && !/鶏|豚|牛/.test(hay)) return "魚料理";
+          if (/鶏|豚|牛|ひき肉|肉|ハンバーグ|唐揚げ|とんかつ|生姜焼き/.test(hay)) return "肉料理";
+          if (/サラダ|野菜|きゅうり|トマト|なす|ピーマン|キャベツ|ほうれん草/.test(hay)) return "野菜料理";
+          return null;
+        }
+        function splitStepsText(text){
+          var out = [];
+          String(text || "").split(/\r?\n/).forEach(function(l){
+            var c = cleanLine(l);
+            if (c) pushStep(c, out);
+          });
+          return out;
+        }
+        function flattenInstructions(ins){
+          var out = [];
+          if (!ins) return out;
+          if (typeof ins === "string"){ return splitStepsText(ins); }
+          if (!Array.isArray(ins)) ins = [ins];
+          ins.forEach(function(it){
+            if (typeof it === "string"){ splitStepsText(it).forEach(function(s){ out.push(s); }); return; }
+            if (!it) return;
+            if (it.text){ splitStepsText(String(it.text)).forEach(function(s){ out.push(s); }); return; }
+            if (it.name && it.itemListElement){ flattenInstructions(it.itemListElement).forEach(function(s){ out.push(s); }); return; }
+            if (it.itemListElement){ flattenInstructions(it.itemListElement).forEach(function(s){ out.push(s); }); }
+          });
+          return out.map(function(s){ return s.replace(/<[^>]+>/g, "").trim(); }).filter(function(s){ return s; });
+        }
+        function findRecipeNode(node){
+          if (!node || typeof node !== "object") return null;
+          if (Array.isArray(node)){
+            for (var i = 0; i < node.length; i++){ var r = findRecipeNode(node[i]); if (r) return r; }
+            return null;
+          }
+          var t = node["@type"];
+          var isRecipe = t === "Recipe" || (Array.isArray(t) && t.indexOf("Recipe") !== -1);
+          if (isRecipe && (node.recipeIngredient || node.recipeInstructions || node.name)) return node;
+          var keys = ["@graph", "mainEntity", "itemListElement"];
+          for (var k = 0; k < keys.length; k++){
+            if (node[keys[k]]){ var rr = findRecipeNode(node[keys[k]]); if (rr) return rr; }
+          }
+          return null;
+        }
+        function ingredientItemText(x){
+          if (typeof x === "string") return x;
+          if (x && typeof x === "object"){
+            if (x.text) return String(x.text);
+            if (x.name) return String(x.name) + (x.amount ? " " + String(x.amount) : "");
+          }
+          return "";
+        }
+        /* 子要素の文字を空白でつなぐ（名前と分量が別々のタグでも「鶏もも肉 2枚」になる） */
+        function spacedText(el){
+          var parts = [];
+          Array.prototype.forEach.call(el.childNodes || [], function(n){
+            var t = (n.textContent || "").replace(/\s+/g, " ").trim();
+            if (t) parts.push(t);
+          });
+          return parts.join(" ") || (el.textContent || "").replace(/\s+/g, " ").trim();
+        }
+        /* 見出し（材料／作り方）のあとに続くリストをページの構造から集める */
+        function collectSection(head){
+          var items = [], el = head.nextElementSibling, guard = 0;
+          while (el && guard++ < 60){
+            var tag = (el.tagName || "").toLowerCase();
+            var txt = (el.textContent || "").trim();
+            if (/^h[1-6]$/.test(tag)) break;
+            var innerHead = el.querySelector ? el.querySelector("h1,h2,h3,h4,h5,h6") : null;
+            if (innerHead && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順)/.test(innerHead.textContent || "") && (innerHead.textContent || "").trim().length <= 30) break;
+            if (txt.length <= 30 && /(作り方|つくり方|調理手順|材料|ポイント|コツ|手順)/.test(txt)) break;
+            var lis = el.querySelectorAll ? el.querySelectorAll("li") : [];
+            if (lis.length){
+              Array.prototype.forEach.call(lis, function(li){
+                var s = spacedText(li);
+                if (s) items.push(s);
+              });
+            } else {
+              var trs = el.querySelectorAll ? el.querySelectorAll("tr") : [];
+              if (trs.length){
+                Array.prototype.forEach.call(trs, function(tr){
+                  var s = spacedText(tr);
+                  if (s) items.push(s);
+                });
+              } else if (tag === "li" || tag === "tr" || tag === "p" || tag === "div"){
+                if (txt && txt.length < 400) items.push(txt.replace(/\s+/g, " ").trim());
+              }
+            }
+            el = el.nextElementSibling;
+          }
+          return items;
+        }
+        function extractDomSections(doc){
+          var result = { ingredients: [], steps: [], servings: "" };
+          var heads = doc.querySelectorAll("h1,h2,h3,h4,h5,h6");
+          Array.prototype.forEach.call(heads, function(head){
+            var t = (head.textContent || "").trim();
+            if (!result.servings){ var sv = servingsOf(t); if (sv) result.servings = sv; }
+            var items = collectSection(head);
+            if (!items.length && head.parentElement) items = collectSection(head.parentElement);
+            if (!items.length) return;
+            if (/材料/.test(t) && !/作り方|つくり方/.test(t)){
+              var raw = [];
+              items.forEach(function(it){ splitDotChunks(cleanLine(it)).forEach(function(c){ raw.push(c); }); });
+              result.ingredients = normalizeIngredients(raw);
+            } else if (/作り方|つくり方|調理手順|手順/.test(t)){
+              var st = [];
+              items.forEach(function(it){ splitStepsText(it).forEach(function(s){ st.push(s); }); });
+              result.steps = st;
+            }
+          });
+          return result;
+        }
+        function parseHtmlRecipe(html, sourceUrl){
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var titleEl = doc.querySelector('[itemprop="name"], h1');
+          var ogTitle = doc.querySelector('meta[property="og:title"]');
+          var domTitle = titleEl ? titleEl.textContent.trim() : (ogTitle ? ogTitle.getAttribute("content") : (doc.title || ""));
+          domTitle = (domTitle || "").replace(/\s*[|｜\-–].*$/, "").trim();
+          /* 1) レシピ専用データ（JSON-LD） */
+          var scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+          for (var s = 0; s < scripts.length; s++){
+            try {
+              var data = JSON.parse(scripts[s].textContent.trim());
+              var rec = findRecipeNode(data);
+              if (rec){
+                var ingItems = [];
+                (rec.recipeIngredient || []).forEach(function(x){
+                  ingredientItemText(x).split(/\r?\n/).forEach(function(line){ if (line.trim()) ingItems.push(line); });
+                });
+                var ings = normalizeIngredients(ingItems);
+                var steps = flattenInstructions(rec.recipeInstructions);
+                var yieldVal = rec.recipeYield;
+                if (Array.isArray(yieldVal)) yieldVal = yieldVal[0];
+                if (yieldVal && typeof yieldVal === "object") yieldVal = yieldVal.text || yieldVal.value || "";
+                var servings = yieldVal ? String(yieldVal) : "";
+                if (/^[0-9０-９]+$/.test(servings)) servings = servings + "人分";
+                if (ings.length || steps.length){
+                  return { title: rec.name ? String(rec.name).replace(/<[^>]+>/g, "").trim() : domTitle, servings: servings, ingredients: ings, steps: steps };
+                }
+              }
+            } catch(e){ /* 次の候補へ */ }
+          }
+          /* 2) ページの見出しから材料・作り方の欄を探す */
+          var dom = extractDomSections(doc);
+          if (dom.ingredients.length >= 2 || dom.steps.length >= 1){
+            return { title: domTitle, servings: dom.servings, ingredients: dom.ingredients, steps: dom.steps };
+          }
+          /* 3) ページ内の目印（itempropなど） */
+          var microRaw = [];
+          doc.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"]').forEach(function(el){
+            var txt = (el.textContent || "").trim();
+            if (txt) microRaw.push(txt);
+          });
+          var microIngs = normalizeIngredients(microRaw);
+          var microSteps = [];
+          doc.querySelectorAll('[itemprop="recipeInstructions"]').forEach(function(el){
+            var txt = (el.textContent || "").trim();
+            if (txt) microSteps.push(txt);
+          });
+          if (microIngs.length >= 2){
+            return { title: domTitle, servings: "", ingredients: microIngs, steps: microSteps };
+          }
+          /* 4) ページ全体の文字から推測（メニューや広告の文字は除く） */
+          var clone = doc.cloneNode(true);
+          Array.prototype.forEach.call(clone.querySelectorAll("script,style,nav,header,footer,aside,form"), function(el){ el.remove(); });
+          var bodyLines = [];
+          if (clone.body){
+            Array.prototype.forEach.call(clone.body.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,tr,dt,dd"), function(el){
+              var t = spacedText(el);
+              if (t) bodyLines.push(t);
+            });
+          }
+          var bodyText = bodyLines.length ? bodyLines.join("\n") : (clone.body ? (clone.body.innerText || clone.body.textContent || "") : "");
+          var parsed = parseRecipeText(bodyText);
+          if (!parsed.title) parsed.title = domTitle;
+          return parsed;
+        }
+        function cleanRecipeUrl(u){
+          return String(u).replace(/[?&](utm_[^&=]*|fbclid|gclid|igshid|mc_cid|mc_eid)=[^&]*/g, "").replace(/([?&])$/, "");
+        }
+        function fetchWithTimeout(url, ms){
+          var ctrl = ("AbortController" in window) ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+          return fetch(url, ctrl ? { signal: ctrl.signal } : {}).then(function(res){
+            if (timer) clearTimeout(timer);
+            if (!res.ok) throw new Error("http " + res.status);
+            return res.text();
+          }).catch(function(e){ if (timer) clearTimeout(timer); throw e; });
+        }
+        function reasonText(e){
+          if (!e) return "失敗しました";
+          if (e.name === "AbortError") return "時間切れでした";
+          var m = String(e.message || e);
+          if (/^http /.test(m)) return "ページが開けませんでした（エラー " + m.replace("http ", "") + "）";
+          if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return "通信できませんでした";
+          return m;
+        }
+        var autoBtn = document.getElementById("autoFetchBtn");
+        autoBtn.addEventListener("click", function(){
+          var url = cleanRecipeUrl(document.getElementById("urlInput").value.trim());
+          document.getElementById("urlInput").value = url;
+          var st = document.getElementById("urlStatus");
+          if (!url){ showStatus(st, "先に、レシピページのアドレスを貼ってください。", true); document.getElementById("urlInput").focus(); return; }
+          if (!/^https?:\/\//i.test(url)){ showStatus(st, "アドレスは https:// から始まる形で入れてください。", true); return; }
+          autoBtn.disabled = true;
+          var oldLabel = autoBtn.textContent;
+          autoBtn.textContent = "⏳ 読み取り中です…少し待ってね";
+          autoBtn.style.opacity = ".75";
+          showStatus(st, "レシピページを読み取っています…（10〜30秒かかることがあります）", false);
+          function htmlToRecipe(html){
+            if (!html || html.length < 120) throw new Error("ページの中身が空でした");
+            var t = html.trim();
+            if (t.charAt(0) === "{"){
+              /* 中継サービスがJSONで包んで返す形式に対応 */
+              try { var j = JSON.parse(t); if (j && typeof j.contents === "string") html = j.contents; } catch(e){ /* そのまま続行 */ }
+            }
+            var r = parseHtmlRecipe(html, url);
+            if ((!r.ingredients || r.ingredients.length === 0) && (!r.steps || r.steps.length === 0)){
+              throw new Error("レシピ（材料・作り方）が見つかりませんでした");
+            }
+            return r;
+          }
+          var attempts = [
+            ["直接", function(){ return fetchWithTimeout(url, 8000).then(htmlToRecipe); }],
+            ["中継1", function(){ return fetchWithTimeout("https://api.allorigins.win/raw?url=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継2", function(){ return fetchWithTimeout("https://api.allorigins.win/get?url=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継3", function(){ return fetchWithTimeout("https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継4", function(){ return fetchWithTimeout("https://api.cors.lol/?url=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継5", function(){ return fetchWithTimeout("https://cors.eu.org/" + url, 10000).then(htmlToRecipe); }],
+            ["中継6", function(){ return fetchWithTimeout("https://corsproxy.io/?url=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継7", function(){ return fetchWithTimeout("https://corsproxy.com/?url=" + encodeURIComponent(url), 10000).then(htmlToRecipe); }],
+            ["中継8", function(){
+              return fetchWithTimeout("https://r.jina.ai/" + url, 15000).then(function(txt){
+                var r = parseRecipeText(txt || "");
+                if ((!r.ingredients || r.ingredients.length === 0) && (!r.steps || r.steps.length === 0)){
+                  throw new Error("レシピ（材料・作り方）が見つかりませんでした");
+                }
+                return r;
+              });
+            }]
+          ];
+          var reasons = [];
+          var idx = 0;
+          function finishOk(r){
+            if (!r.title) r.title = document.getElementById("recipeTitle").value;
+            if (!r.servings) r.servings = document.getElementById("servingsInput").value;
+            var g = guessGenre(r.title, r.ingredients || []);
+            backupBeforeImport();
+            loadRecipe(r);
+            if (g) document.getElementById("genreSelect").value = g;
+            autoBtn.disabled = false; autoBtn.textContent = oldLabel; autoBtn.style.opacity = "";
+            showStatus(st, "自動で読み取りました！「" + (r.title || "レシピ") + "」の材料 " + (r.ingredients ? r.ingredients.length : 0) + "件・作り方 " + (r.steps ? r.steps.length : 0) + "件が入りました。下で確認してください。", false);
+          }
+          function tryNext(){
+            if (idx >= attempts.length){
+              autoBtn.disabled = false; autoBtn.textContent = oldLabel; autoBtn.style.opacity = "";
+              showStatus(st, "自動では読み取れませんでした。サイト側が外部からの読み取りを防いでいることがあります。（試した結果：" + reasons.join(" ／ ") + "）下の「自動で取れなかったときは」を開いたので、ページの文字を貼る方法で取り込めます。", true);
+              var det = document.querySelector("details"); if (det){ det.open = true; }
+              var pt = document.getElementById("pasteText"); if (pt) pt.focus();
+              return;
+            }
+            var cur = attempts[idx++];
+            showStatus(st, "レシピページを読み取っています…（" + cur[0] + "で取得中 " + idx + " / " + attempts.length + "）", false);
+            cur[1]().then(finishOk).catch(function(e){
+              reasons.push(cur[0] + "：" + reasonText(e));
+              tryNext();
+            });
+          }
+          tryNext();
+        });
+
+        document.getElementById("urlInput").addEventListener("keydown", function(e){
+          if (e.key === "Enter"){ e.preventDefault(); autoBtn.click(); }
+        });
+
+        /* 貼り付けテキスト */
+        document.getElementById("parsePasteBtn").addEventListener("click", function(){
+          var text = document.getElementById("pasteText").value.trim();
+          var st = document.getElementById("urlStatus");
+          if (!text){ showStatus(st, "先に、レシピの文字を貼ってください。", true); return; }
+          var r = parseRecipeText(text);
+          if (r.ingredients.length === 0 && r.steps.length === 0){
+            showStatus(st, "うまく読み取れませんでした。材料と作り方を分けて貼る欄（下）を使うと、まざらずに取り込めます。", true); return;
+          }
+          if (!r.title) r.title = document.getElementById("recipeTitle").value;
+          if (!r.servings) r.servings = document.getElementById("servingsInput").value;
+          backupBeforeImport();
+          loadRecipe(r);
+          var pg = guessGenre(r.title, r.ingredients || []);
+          if (pg) document.getElementById("genreSelect").value = pg;
+          showStatus(st, "取り込みました！材料 " + r.ingredients.length + "件・作り方 " + r.steps.length + "件です。下の材料と作り方を確認してください。", false);
+        });
+
+        /* 分けて貼る（材料と作り方を別々の欄に貼る：まざらない確実な方法） */
+        document.getElementById("parseSplitBtn").addEventListener("click", function(){
+          var ingText = document.getElementById("pasteIngText").value.trim();
+          var stepText = document.getElementById("pasteStepText").value.trim();
+          var st = document.getElementById("urlStatus");
+          if (!ingText && !stepText){ showStatus(st, "先に、材料か作り方の文字を貼ってください。", true); return; }
+          var rIng = ingText ? parseRecipeText(ingText, { ingredientsOnly: true }) : { title:"", servings:"", ingredients:[], steps:[] };
+          var rStep = stepText ? parseRecipeText(stepText, { stepsOnly: true }) : { title:"", servings:"", ingredients:[], steps:[] };
+          var r = {
+            title: rIng.title || rStep.title || document.getElementById("recipeTitle").value,
+            servings: rIng.servings || rStep.servings || document.getElementById("servingsInput").value,
+            ingredients: rIng.ingredients,
+            steps: rStep.steps
+          };
+          if (r.ingredients.length === 0 && r.steps.length === 0){
+            showStatus(st, "うまく読み取れませんでした。材料は下の欄に手で追加できます。", true); return;
+          }
+          backupBeforeImport();
+          loadRecipe(r);
+          var pg2 = guessGenre(r.title, r.ingredients || []);
+          if (pg2) document.getElementById("genreSelect").value = pg2;
+          showStatus(st, "分けて取り込みました！材料 " + r.ingredients.length + "件・作り方 " + r.steps.length + "件です。", false);
+        });
+
+        /* ============ 写真の読み取り（OCR） ============ */
+        var photoInput = document.getElementById("photoInput");
+        var cameraInput = document.getElementById("cameraInput");
+        var photoPreview = document.getElementById("photoPreview");
+        var photoFiles = [];
+        function showPhotoPreviews(){
+          photoPreview.innerHTML = "";
+          photoFiles.forEach(function(f){
+            var img = document.createElement("img");
+            img.src = URL.createObjectURL(f);
+            img.alt = "選んだレシピの写真";
+            img.style.cssText = "max-width:100%; border-radius:14px; border:3px solid var(--line); margin-top:12px; display:block;";
+            photoPreview.appendChild(img);
+          });
+        }
+        function takeFiles(list){
+          var arr = [];
+          for (var i = 0; i < list.length; i++) arr.push(list[i]);
+          return arr;
+        }
+        photoInput.addEventListener("change", function(){
+          photoFiles = photoFiles.concat(takeFiles(photoInput.files || [])).slice(0, 3);
+          photoInput.value = "";
+          showPhotoPreviews();
+        });
+        cameraInput.addEventListener("change", function(){
+          photoFiles = photoFiles.concat(takeFiles(cameraInput.files || [])).slice(0, 3);
+          cameraInput.value = "";
+          showPhotoPreviews();
+        });
+        document.getElementById("choosePhotoBtn").addEventListener("click", function(){ photoInput.click(); });
+        document.getElementById("takePhotoBtn").addEventListener("click", function(){ cameraInput.click(); });
+        document.getElementById("clearPhotoBtn").addEventListener("click", function(){
+          photoFiles = []; photoPreview.innerHTML = "";
+        });
+        function loadTesseract(){
+          return new Promise(function(resolve, reject){
+            if (window.Tesseract){ resolve(); return; }
+            var s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
+            s.onload = function(){ resolve(); };
+            s.onerror = function(){ reject(new Error("読み取りの部品を読み込めませんでした。通信状態を確認してください")); };
+            document.head.appendChild(s);
+          });
+        }
+        /* 写真を読み取りやすく整える（大きくする・白黒をはっきりさせる） */
+        function preprocessImage(file, hand){
+          return new Promise(function(resolve, reject){
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function(){
+              URL.revokeObjectURL(url);
+              try {
+                var longest = Math.max(img.naturalWidth, img.naturalHeight);
+                var scale = Math.min(1, (hand ? 2000 : 1800) / longest);
+                if (longest < 1200) scale = 1200 / longest;
+                var w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+                var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+                var ctx = cv.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                var data = ctx.getImageData(0, 0, w, h), d = data.data;
+                for (var i = 0; i < d.length; i += 4){
+                  var v = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+                  if (hand){
+                    v = (v - 128) * 1.4 + 128;
+                    v = v < 180 ? 0 : 255;
+                  } else {
+                    v = (v - 128) * 1.3 + 128;
+                  }
+                  if (v < 0) v = 0; if (v > 255) v = 255;
+                  d[i] = d[i+1] = d[i+2] = v;
+                }
+                ctx.putImageData(data, 0, 0);
+                cv.toBlob(function(b){ b ? resolve(b) : reject(new Error("写真を整えられませんでした")); }, "image/png");
+              } catch(e){ reject(e); }
+            };
+            img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("写真を開けませんでした")); };
+            img.src = url;
+          });
+        }
+        function ocrOne(file, hand, st, idx, total){
+          var psmFirst = hand ? "11" : "6";
+          var psmSecond = hand ? "6" : "11";
+          function run(blob, psm){
+            return window.Tesseract.recognize(blob, "jpn", {
+              logger: function(m){
+                if (m && m.status === "recognizing text"){
+                  showStatus(st, "写真の文字を読み取っています… " + idx + "/" + total + "枚目 " + Math.round((m.progress || 0) * 100) + "%", false);
+                }
+              },
+              tessedit_pageseg_mode: psm
+            }).then(function(result){
+              return { text: (result && result.data && result.data.text) || "", conf: (result && result.data && result.data.confidence) || 0 };
+            });
+          }
+          return preprocessImage(file, hand).then(function(blob){
+            showStatus(st, "写真の文字を読み取っています… " + idx + "/" + total + "枚目", false);
+            return run(blob, psmFirst).then(function(first){
+              var parsed = parseRecipeText(first.text);
+              var good = (parsed.ingredients.length + parsed.steps.length) >= 2 || first.text.trim().length >= 40;
+              if (good || !hand) return first;
+              /* 手書きでうまく取れなかったら、別の読み方でもう一度試す */
+              showStatus(st, "もう一度、別の読み方で試しています… " + idx + "/" + total + "枚目", false);
+              return run(blob, psmSecond).then(function(second){
+                var p2 = parseRecipeText(second.text);
+                var s1 = parsed.ingredients.length * 3 + parsed.steps.length * 2 + first.text.length / 50;
+                var s2 = p2.ingredients.length * 3 + p2.steps.length * 2 + second.text.length / 50;
+                return s2 > s1 ? second : first;
+              }).catch(function(){ return first; });
+            });
+          });
+        }
+        function applyOcrText(text, st, avgConf){
+          var r = parseRecipeText(text);
+          if (r.ingredients.length === 0 && r.steps.length === 0){
+            showStatus(st, "文字は読み取れましたが、材料と作り方がうまく分けられませんでした。下の「読み取った文字」を直してから「取り込み直す」ボタンを押すか、材料欄に手で追加してください。", true);
+            return;
+          }
+          if (!r.title) r.title = document.getElementById("recipeTitle").value;
+          if (!r.servings) r.servings = document.getElementById("servingsInput").value;
+          backupBeforeImport();
+          loadRecipe(r);
+          var g = guessGenre(r.title, r.ingredients || []);
+          if (g) document.getElementById("genreSelect").value = g;
+          var extra = (avgConf && avgConf < 60) ? "読み取りの確かさが低めでした（" + avgConf + "%）。" : "";
+          showStatus(st, "写真から読み取りました！材料 " + r.ingredients.length + "件・作り方 " + r.steps.length + "件です。" + extra + "手書きは読み間違いがあるので、下の欄で確認して、違うところはそのまま直してくださいね。", false);
+        }
+        var ocrBtn = document.getElementById("ocrBtn");
+        ocrBtn.addEventListener("click", function(){
+          var st = document.getElementById("photoStatus");
+          if (!photoFiles.length){ showStatus(st, "先に、レシピの写真を選ぶか、カメラで撮ってください。", true); return; }
+          var hand = document.getElementById("ocrKind").value === "hand";
+          ocrBtn.disabled = true;
+          var oldLabel = ocrBtn.textContent;
+          ocrBtn.textContent = "⏳ 読み取り中です…少し待ってね";
+          ocrBtn.style.opacity = ".75";
+          showStatus(st, "写真の文字を読み取っています…（手書きや大きな写真は1分ほどかかることがあります）", false);
+          loadTesseract().then(function(){
+            var chain = Promise.resolve({ texts: [], confs: [] });
+            photoFiles.forEach(function(f, i){
+              chain = chain.then(function(acc){
+                return ocrOne(f, hand, st, i + 1, photoFiles.length).then(function(r){
+                  acc.texts.push(r.text); acc.confs.push(r.conf);
+                  return acc;
+                });
+              });
+            });
+            return chain;
+          }).then(function(acc){
+            ocrBtn.disabled = false; ocrBtn.textContent = oldLabel; ocrBtn.style.opacity = "";
+            var text = acc.texts.join("\n").trim();
+            var avgConf = acc.confs.length ? Math.round(acc.confs.reduce(function(a,b){ return a + b; }, 0) / acc.confs.length) : 0;
+            if (!text){
+              showStatus(st, "文字を読み取れませんでした。明るい場所で、文字が大きく写るように撮り直してみてください。", true);
+              return;
+            }
+            document.getElementById("ocrText").value = text;
+            document.getElementById("ocrFix").hidden = false;
+            applyOcrText(text, st, avgConf);
+          }).catch(function(e){
+            ocrBtn.disabled = false; ocrBtn.textContent = oldLabel; ocrBtn.style.opacity = "";
+            showStatus(st, "読み取りに失敗しました。" + reasonText(e), true);
+          });
+        });
+        document.getElementById("ocrParseBtn").addEventListener("click", function(){
+          var st = document.getElementById("photoStatus");
+          var text = document.getElementById("ocrText").value.trim();
+          if (!text){ showStatus(st, "先に、文字を入れてください。", true); return; }
+          applyOcrText(text, st);
+        });
+
+        /* ============ レシピページを開く（普通のリンクとして開くだけ） ============ */
+        document.getElementById("openUrlBtn").addEventListener("click", function(){
+          var url = document.getElementById("urlInput").value.trim();
+          var st = document.getElementById("urlStatus");
+          if (!url){ showStatus(st, "先に、レシピページのアドレスを入れてください。", true); return; }
+          if (!/^https?:\/\//i.test(url)){ showStatus(st, "アドレスは https:// から始まる形で入れてください。", true); return; }
+          window.open(url, "_blank", "noopener");
+          showStatus(st, "ページを開きました。そのページの文字をコピーして、下の欄に貼ってください。", false);
+        });
+
+        /* ============ 追加ボタン ============ */
+        document.getElementById("addIngBtn").addEventListener("click", function(){
+          var n = document.getElementById("newIngName");
+          var a = document.getElementById("newIngAmount");
+          if (!n.value.trim()){ n.focus(); return; }
+          state.ingredients.push({ name: n.value.trim(), amount: a.value.trim(), checked: false });
+          n.value = ""; a.value = "";
+          renderIngredients(); n.focus();
+        });
+        document.getElementById("addStepBtn").addEventListener("click", function(){
+          var t = document.getElementById("newStepText");
+          if (!t.value.trim()){ t.focus(); return; }
+          state.steps.push(t.value.trim());
+          t.value = "";
+          renderSteps(); t.focus();
+        });
+        document.getElementById("sampleBtn").addEventListener("click", function(){ loadRecipe(SAMPLE); });
+
+        /* ============ ぜんぶ消す ============ */
+        var confirmBox = document.getElementById("confirmBox");
+        document.getElementById("clearBtn").addEventListener("click", function(){
+          confirmBox.classList.add("show");
+        });
+        document.getElementById("confirmNo").addEventListener("click", function(){
+          confirmBox.classList.remove("show");
+        });
+        document.getElementById("confirmYes").addEventListener("click", function(){
+          confirmBox.classList.remove("show");
+          loadRecipe({ title:"", servings:"", ingredients:[], steps:[] });
+          document.getElementById("recipeTitle").value = "";
+          document.getElementById("recipeTitle").placeholder = "料理の名前を書いてね";
+          document.getElementById("recipeTitle").focus();
+        });
+
+        /* ============ 書き出し（画像・PDF）＝外部ライブラリなしの自前実装 ============ */
+        function fileBase(){
+          var t = document.getElementById("recipeTitle").value.trim() || "レシピ";
+          return t.replace(/[\\\/:*?"<>|]/g, "");
+        }
+        var SHEET_FONT = "'Hiragino Maru Gothic ProN','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu Gothic',sans-serif";
+        function sheetFont(ctx, px, weight){
+          ctx.font = (weight || 700) + " " + px + "px " + SHEET_FONT;
+        }
+        function wrapLines(ctx, text, maxW){
+          var lines = [];
+          String(text).split(/\n/).forEach(function(part){
+            var cur = "";
+            part.split("").forEach(function(ch){
+              if (cur && ctx.measureText(cur + ch).width > maxW){ lines.push(cur); cur = ch; }
+              else cur += ch;
+            });
+            lines.push(cur);
+          });
+          return lines;
+        }
+        function layoutSheet(ctx){
+          var W = 820, padX = 52, contentW = W - padX * 2;
+          var items = [], y = 48;
+          items.push({ type:"title", text: document.getElementById("recipeTitle").value.trim() || "レシピ", y:y });
+          y += 58;
+          var serv = document.getElementById("servingsInput").value.trim();
+          if (serv){ items.push({ type:"serv", text: serv, y:y }); y += 40; }
+          y += 22;
+          items.push({ type:"heading", text:"材料（お買い物リスト）", y:y });
+          y += 56;
+          state.ingredients.forEach(function(ing){
+            sheetFont(ctx, 26, 700);
+            var amtW = ing.amount ? ctx.measureText(ing.amount).width : 0;
+            var nameW = Math.max(120, contentW - 40 - amtW - 24);
+            var lines = wrapLines(ctx, ing.name || "", nameW);
+            var h = Math.max(46, lines.length * 36 + 16);
+            items.push({ type:"ing", ing:ing, lines:lines, y:y, h:h });
+            y += h;
+          });
+          y += 30;
+          items.push({ type:"heading", text:"作り方", y:y });
+          y += 56;
+          state.steps.forEach(function(s, i){
+            if (!s.trim()) return;
+            sheetFont(ctx, 25, 700);
+            var lines = wrapLines(ctx, s, contentW - 44);
+            items.push({ type:"step", num:i + 1, lines:lines, y:y });
+            y += lines.length * 44 + 14;
+          });
+          return { width:W, height:y + 34, items:items, padX:padX, contentW:contentW };
+        }
+        function drawSheet(){
+          var meas = document.createElement("canvas").getContext("2d");
+          var layout = layoutSheet(meas);
+          var scale = 2;
+          var canvas = document.createElement("canvas");
+          canvas.width = layout.width * scale;
+          canvas.height = layout.height * scale;
+          var ctx = canvas.getContext("2d");
+          ctx.scale(scale, scale);
+          ctx.fillStyle = "#FFFDF7";
+          ctx.fillRect(0, 0, layout.width, layout.height);
+          var padX = layout.padX, contentW = layout.contentW;
+          layout.items.forEach(function(it){
+            if (it.type === "title"){
+              sheetFont(ctx, 44, 800); ctx.fillStyle = "#42260F";
+              ctx.fillText(it.text, padX, it.y + 44);
+            } else if (it.type === "serv"){
+              sheetFont(ctx, 24, 700); ctx.fillStyle = "#8A5A33";
+              ctx.fillText(it.text, padX, it.y + 26);
+            } else if (it.type === "heading"){
+              sheetFont(ctx, 30, 800); ctx.fillStyle = "#42260F";
+              ctx.fillText(it.text, padX, it.y + 32);
+              ctx.fillStyle = "#D96F1E";
+              ctx.fillRect(padX, it.y + 44, contentW, 4);
+            } else if (it.type === "ing"){
+              sheetFont(ctx, 26, 700);
+              ctx.fillStyle = "#4E7A2E";
+              ctx.fillText(it.ing.checked ? "☑" : "☐", padX, it.y + 34);
+              ctx.fillStyle = "#42260F";
+              it.lines.forEach(function(line, li){
+                ctx.fillText(line, padX + 40, it.y + 34 + li * 36);
+              });
+              if (it.ing.amount){
+                var aw = ctx.measureText(it.ing.amount).width;
+                ctx.fillText(it.ing.amount, padX + contentW - aw, it.y + 34);
+              }
+              ctx.fillStyle = "#EAC794";
+              ctx.fillRect(padX, it.y + it.h - 2, contentW, 2);
+            } else if (it.type === "step"){
+              sheetFont(ctx, 25, 700); ctx.fillStyle = "#42260F";
+              ctx.fillText(it.num + ".", padX, it.y + 30);
+              it.lines.forEach(function(line, li){
+                ctx.fillText(line, padX + 44, it.y + 30 + li * 44);
+              });
+            }
+          });
+          return canvas;
+        }
+        function downloadUrl(url, name){
+          var a = document.createElement("a");
+          a.download = name; a.href = url; a.click();
+        }
+        document.getElementById("dlImgBtn").addEventListener("click", function(){
+          var st = document.getElementById("shareStatus");
+          showStatus(st, "画像を作っています…", false);
+          try {
+            downloadUrl(drawSheet().toDataURL("image/png"), fileBase() + ".png");
+            showStatus(st, "画像を保存しました。LINEやメールで家族に送れます。", false);
+          } catch(e){ showStatus(st, "画像を作れませんでした。もう一度試してください。", true); }
+        });
+        /* PDF：描いた画像を貼るだけのシンプルなPDFを自前で組み立てる */
+        function jpegBytes(canvas){
+          var bin = atob(canvas.toDataURL("image/jpeg", 0.92).split(",")[1]);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        }
+        function buildPdfBlob(src){
+          var pageW = 595.28, pageH = 841.89, margin = 34;
+          var imgWpt = pageW - margin * 2, imgHpt = pageH - margin * 2;
+          var sliceH = Math.floor(src.width * imgHpt / imgWpt);
+          var slices = [];
+          for (var y0 = 0; y0 < src.height; y0 += sliceH){
+            var h = Math.min(sliceH, src.height - y0);
+            var c = document.createElement("canvas");
+            c.width = src.width; c.height = h;
+            var cx = c.getContext("2d");
+            cx.fillStyle = "#FFFDF7"; cx.fillRect(0, 0, c.width, c.height);
+            cx.drawImage(src, 0, y0, src.width, h, 0, 0, src.width, h);
+            slices.push({ bytes: jpegBytes(c), w: c.width, h: c.height });
+          }
+          var chunks = [], offsets = {}, size = 0;
+          function pushStr(s){
+            var b = new Uint8Array(s.length);
+            for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xFF;
+            chunks.push(b); size += b.length;
+          }
+          function pushBytes(b){ chunks.push(b); size += b.length; }
+          pushStr("%PDF-1.4\n");
+          offsets[1] = size;
+          pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+          var kids = slices.map(function(_, i){ return (3 + 3 * i) + " 0 R"; }).join(" ");
+          offsets[2] = size;
+          pushStr("2 0 obj\n<< /Type /Pages /Kids [" + kids + "] /Count " + slices.length + " >>\nendobj\n");
+          slices.forEach(function(sl, i){
+            var pNum = 3 + 3 * i, cNum = 4 + 3 * i, imNum = 5 + 3 * i;
+            var ih = sl.h * imgWpt / sl.w;
+            var yPos = pageH - margin - ih;
+            offsets[pNum] = size;
+            pushStr(pNum + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pageW + " " + pageH + "] /Resources << /XObject << /Im" + i + " " + imNum + " 0 R >> >> /Contents " + cNum + " 0 R >>\nendobj\n");
+            var content = "q\n" + imgWpt.toFixed(2) + " 0 0 " + ih.toFixed(2) + " " + margin + " " + yPos.toFixed(2) + " cm\n/Im" + i + " Do\nQ\n";
+            offsets[cNum] = size;
+            pushStr(cNum + " 0 obj\n<< /Length " + content.length + " >>\nstream\n" + content + "endstream\nendobj\n");
+            offsets[imNum] = size;
+            pushStr(imNum + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + sl.w + " /Height " + sl.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + sl.bytes.length + " >>\nstream\n");
+            pushBytes(sl.bytes);
+            pushStr("\nendstream\nendobj\n");
+          });
+          var xrefPos = size, total = 3 + 3 * slices.length;
+          var xref = "xref\n0 " + total + "\n0000000000 65535 f \n";
+          for (var n = 1; n < total; n++){
+            var off = String(offsets[n]);
+            while (off.length < 10) off = "0" + off;
+            xref += off + " 00000 n \n";
+          }
+          pushStr(xref);
+          pushStr("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF");
+          var out = new Uint8Array(size), pos = 0;
+          chunks.forEach(function(c){ out.set(c, pos); pos += c.length; });
+          return new Blob([out], { type:"application/pdf" });
+        }
+        document.getElementById("dlPdfBtn").addEventListener("click", function(){
+          var st = document.getElementById("shareStatus");
+          showStatus(st, "PDFを作っています…", false);
+          try {
+            var url = URL.createObjectURL(buildPdfBlob(drawSheet()));
+            downloadUrl(url, fileBase() + ".pdf");
+            setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+            showStatus(st, "PDFを保存しました。LINEやメールで家族に送れます。", false);
+          } catch(e){ showStatus(st, "PDFを作れませんでした。もう一度試してください。", true); }
+        });
+
+        /* ============ 画面の切り替え（ボタン＋スライド） ============ */
+        var currentScreen = "edit";
+        function showScreen(name){
+          currentScreen = name;
+          document.getElementById("screen-edit").hidden = name !== "edit";
+          document.getElementById("screen-library").hidden = name !== "library";
+          document.getElementById("navEdit").setAttribute("aria-selected", name === "edit" ? "true" : "false");
+          document.getElementById("navLib").setAttribute("aria-selected", name === "library" ? "true" : "false");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        document.getElementById("navEdit").addEventListener("click", function(){ showScreen("edit"); });
+        document.getElementById("navLib").addEventListener("click", function(){ showScreen("library"); });
+
+        var touchX = null, touchY = null;
+        document.addEventListener("touchstart", function(e){
+          if (e.touches.length === 1){ touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }
+        }, { passive: true });
+        document.addEventListener("touchend", function(e){
+          if (touchX === null) return;
+          var dx = e.changedTouches[0].clientX - touchX;
+          var dy = e.changedTouches[0].clientY - touchY;
+          touchX = null; touchY = null;
+          if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.6){
+            if (dx > 0 && currentScreen === "edit") showScreen("library");
+            else if (dx < 0 && currentScreen === "library") showScreen("edit");
+          }
+        }, { passive: true });
+
+        /* ============ 保存したレシピ（この画面を開いている間だけ） ============ */
+        var GENRES = ["麺料理", "肉料理", "魚料理", "野菜料理", "デザート", "その他"];
+        var library = [];
+        var libQuery = "";
+        var libGenre = "すべて";
+        var openIdx = -1;
+
+        function renderLibrary(){
+          var list = document.getElementById("libList");
+          list.innerHTML = "";
+          var q = libQuery.trim();
+          var shown = 0;
+          library.forEach(function(r, idx){
+            if (libGenre !== "すべて" && r.genre !== libGenre) return;
+            if (q){
+              var hay = r.title + " " + r.ingredients.map(function(i){ return i.name; }).join(" ");
+              if (hay.indexOf(q) === -1) return;
+            }
+            shown++;
+
+            var acc = document.createElement("div"); acc.className = "acc";
+            var head = document.createElement("button");
+            head.type = "button"; head.className = "acc-head";
+            head.setAttribute("aria-expanded", openIdx === idx ? "true" : "false");
+            var tSpan = document.createElement("span"); tSpan.className = "acc-title"; tSpan.textContent = r.title || "（名前なし）";
+            var gSpan = document.createElement("span"); gSpan.className = "acc-genre"; gSpan.textContent = r.genre;
+            var cSpan = document.createElement("span"); cSpan.className = "acc-chev"; cSpan.textContent = openIdx === idx ? "▲" : "▼";
+            head.appendChild(tSpan); head.appendChild(gSpan); head.appendChild(cSpan);
+            head.addEventListener("click", function(){
+              openIdx = (openIdx === idx) ? -1 : idx;
+              renderLibrary();
+            });
+            acc.appendChild(head);
+
+            if (openIdx === idx){
+              var body = document.createElement("div"); body.className = "acc-body";
+              if (r.servings){
+                var meta = document.createElement("p"); meta.className = "acc-meta"; meta.textContent = r.servings;
+                body.appendChild(meta);
+              }
+              var gRow = document.createElement("div"); gRow.className = "genre-edit";
+              var gLabel = document.createElement("label"); gLabel.textContent = "ジャンル";
+              var gSel = document.createElement("select"); gSel.className = "genre-select";
+              gSel.setAttribute("aria-label", r.title + "のジャンル");
+              GENRES.forEach(function(g){
+                var op = document.createElement("option"); op.value = g; op.textContent = g;
+                if (g === r.genre) op.selected = true;
+                gSel.appendChild(op);
+              });
+              gSel.addEventListener("change", function(){ r.genre = gSel.value; renderLibrary(); });
+              gRow.appendChild(gLabel); gRow.appendChild(gSel);
+              body.appendChild(gRow);
+
+              if (r.ingredients.length){
+                var ih = document.createElement("h3"); ih.textContent = "材料"; body.appendChild(ih);
+                var ul = document.createElement("ul");
+                r.ingredients.forEach(function(ing){
+                  var li = document.createElement("li");
+                  li.textContent = ing.amount ? ing.name + "　" + ing.amount : ing.name;
+                  ul.appendChild(li);
+                });
+                body.appendChild(ul);
+              }
+              var stepsShown = r.steps.filter(function(s){ return s.trim(); });
+              if (stepsShown.length){
+                var sh = document.createElement("h3"); sh.textContent = "作り方"; body.appendChild(sh);
+                var ol = document.createElement("ol");
+                stepsShown.forEach(function(s){
+                  var li = document.createElement("li"); li.textContent = s; ol.appendChild(li);
+                });
+                body.appendChild(ol);
+              }
+              var btnRow = document.createElement("div"); btnRow.className = "btn-row";
+              var openBtn = document.createElement("button");
+              openBtn.type = "button"; openBtn.className = "btn"; openBtn.textContent = "このレシピを開く";
+              openBtn.addEventListener("click", function(){
+                loadRecipe({
+                  title: r.title, servings: r.servings, genre: r.genre,
+                  ingredients: r.ingredients.map(function(i){ return { name: i.name, amount: i.amount }; }),
+                  steps: r.steps.slice()
+                });
+                showScreen("edit");
+              });
+              var delBtn = document.createElement("button");
+              delBtn.type = "button"; delBtn.className = "btn sub"; delBtn.textContent = "このレシピを消す";
+              delBtn.addEventListener("click", function(){
+                library.splice(idx, 1);
+                openIdx = -1;
+                renderLibrary();
+              });
+              btnRow.appendChild(openBtn); btnRow.appendChild(delBtn);
+              body.appendChild(btnRow);
+              acc.appendChild(body);
+            }
+            list.appendChild(acc);
+          });
+          document.getElementById("libEmpty").style.display = library.length === 0 ? "block" : "none";
+          document.getElementById("libNone").style.display = (library.length > 0 && shown === 0) ? "block" : "none";
+          document.getElementById("libCount").textContent = library.length ? "（" + library.length + "）" : "";
+        }
+
+        document.getElementById("libSearch").addEventListener("input", function(){
+          libQuery = this.value;
+          renderLibrary();
+        });
+        var chipBtns = document.querySelectorAll("#genreChips .chip");
+        Array.prototype.forEach.call(chipBtns, function(chip){
+          chip.addEventListener("click", function(){
+            libGenre = chip.getAttribute("data-genre");
+            Array.prototype.forEach.call(chipBtns, function(c){
+              c.setAttribute("aria-selected", c === chip ? "true" : "false");
+            });
+            renderLibrary();
+          });
+        });
+
+        /* ============ レシピを保存する ============ */
+        document.getElementById("saveRecipeBtn").addEventListener("click", function(){
+          var st = document.getElementById("saveStatus");
+          var title = document.getElementById("recipeTitle").value.trim();
+          var stepsClean = state.steps.filter(function(s){ return s.trim(); });
+          if (!title && state.ingredients.length === 0 && stepsClean.length === 0){
+            showStatus(st, "先に、料理名や材料を入れてください。", true); return;
+          }
+          var rec = {
+            title: title || "（名前なし）",
+            servings: document.getElementById("servingsInput").value.trim(),
+            genre: document.getElementById("genreSelect").value,
+            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount || "" }; }),
+            steps: stepsClean.slice()
+          };
+          var exist = -1;
+          library.forEach(function(r, i){ if (r.title === rec.title) exist = i; });
+          if (exist >= 0) library[exist] = rec; else library.push(rec);
+          openIdx = -1;
+          renderLibrary();
+          showStatus(st, exist >= 0
+            ? "「" + rec.title + "」を新しく保存し直しました。右へスライドすると見られます。"
+            : "「" + rec.title + "」を保存しました！右へスライドすると「保存したレシピ」で見られます。", false);
+        });
+
+        /* ============ 初期表示：おためしレシピ ============ */
+        state.ingredients = SAMPLE.ingredients.map(function(i){
+          return { name: i.name, amount: i.amount, checked: false };
+        });
+        state.steps = SAMPLE.steps.slice();
+        renderIngredients(); renderSteps(); renderLibrary();
+      })();
+    </script>
+  </body>
+</html>
