@@ -27,6 +27,14 @@
         --radius:20px;
       }
       *{ box-sizing:border-box; }
+      /* 文字は切らずに必ず折り返して全文表示する（横はみ出し・横スクロール禁止） */
+      html, body{ overflow-x:hidden; }
+      p, h1, h2, h3, li, span, label, summary, button, .acc-title, .hint{
+        overflow-wrap:break-word; word-break:normal; white-space:normal;
+      }
+      textarea, input[type="text"], input[type="search"], input[type="url"]{
+        overflow-wrap:anywhere; word-break:normal; white-space:normal;
+      }
       html{ font-size:19px; }
       body{
         margin:0;
@@ -41,7 +49,7 @@
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height:3rem; }
       button{ font-family:inherit; font-weight:800; cursor:pointer; }
       input, textarea{ font-family:inherit; font-weight:700; color:var(--ink); }
-      .wrap{ max-width:860px; margin:0 auto; padding:20px 16px 64px; }
+      .wrap{ max-width:780px; margin:0 auto; padding:20px 14px 56px; }
 
       /* ---------- 見出し ---------- */
       .lead{ text-align:center; padding:14px 4px 6px; }
@@ -115,46 +123,63 @@
         width:100%; font-size:1.7rem; font-weight:800; text-align:center;
         border:none; border-bottom:4px solid var(--accent-soft);
         background:transparent; padding:8px 4px 12px;
+        resize:none; overflow:hidden; line-height:1.35; min-height:0; height:auto;
+        overflow-wrap:anywhere; word-break:normal; white-space:normal;
+        font-family:inherit; color:var(--ink);
       }
       .title-input:focus{ outline:none; border-bottom-color:var(--accent); }
       .servings-row{ display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; font-size:1.1rem; flex-wrap:wrap; }
       .servings-row input{ width:90px; text-align:center; font-size:1.2rem; padding:8px; border:3px solid var(--line); border-radius:12px; background:var(--surface); }
 
-      /* ---------- 材料リスト ---------- */
-      .progress-line{ font-size:1.15rem; text-align:center; background:var(--good-soft); border-radius:12px; padding:10px; margin-bottom:14px; }
-      .progress-line strong{ font-size:1.35rem; color:var(--good); }
+      /* ---------- 材料リスト（お買い物メモ：横1行のコンパクト表示） ---------- */
+      .progress-line{ font-size:1.05rem; text-align:center; background:var(--good-soft); border-radius:12px; padding:7px 10px; margin-bottom:8px; }
+      .progress-line strong{ font-size:1.25rem; color:var(--good); }
       ul.ingredients{ list-style:none; margin:0; padding:0; }
       li.ing{
-        display:flex; align-items:center; gap:10px;
-        padding:10px 6px; border-bottom:2px solid var(--line);
-        min-height:72px;
+        display:flex; align-items:center; gap:8px; flex-wrap:nowrap;
+        padding:5px 2px; border-bottom:2px solid var(--line);
+        min-height:56px;
       }
       li.ing:last-child{ border-bottom:none; }
       li.ing .del{
-        flex:0 0 auto; width:48px; height:48px; border-radius:50%;
+        flex:0 0 auto; width:38px; height:38px; min-height:38px; border-radius:50%;
         border:2px solid var(--line); background:var(--surface2); color:var(--ink-soft);
-        font-size:1.2rem; line-height:1; padding:0;
+        font-size:1.1rem; line-height:1; padding:0;
       }
-      li.ing .names{ flex:1 1 auto; display:flex; flex-wrap:wrap; gap:4px 12px; min-width:0; }
-      li.ing input.name{
-        flex:1 1 170px; min-width:0; font-size:1.2rem; font-weight:800;
-        border:none; background:transparent; padding:8px 4px; min-height:48px;
+      li.ing .names{ flex:1 1 auto; display:flex; flex-wrap:nowrap; align-items:center; gap:0 8px; min-width:0; }
+      li.ing textarea.name, li.ing textarea.amount{
+        border:none; background:transparent; resize:none; overflow:hidden;
+        line-height:1.4; min-height:0; height:auto;
+        overflow-wrap:anywhere; word-break:normal; white-space:normal;
       }
-      li.ing input.amount{
-        flex:0 1 180px; min-width:110px; font-size:1.05rem;
-        border:none; background:transparent; padding:8px 4px; color:var(--ink-soft); min-height:48px;
+      li.ing textarea.name{
+        flex:1 1 6em; min-width:0; font-size:1.12rem; font-weight:800;
+        padding:4px 2px;
       }
-      li.ing input.name:focus, li.ing input.amount:focus{ outline:3px solid var(--accent-soft); border-radius:8px; }
-      li.ing.done input.name{ text-decoration:line-through; opacity:.55; }
-      li.ing.done input.amount{ text-decoration:line-through; opacity:.55; }
-      /* チェックボックスは材料の右横・大きく */
+      li.ing textarea.amount{
+        flex:0 1 5.2em; min-width:0; font-size:.98rem; font-weight:700;
+        padding:4px 2px; color:var(--ink-soft);
+      }
+      li.ing textarea.name:focus, li.ing textarea.amount:focus{ outline:3px solid var(--accent-soft); border-radius:8px; }
+      li.ing.done textarea.name{ text-decoration:line-through; opacity:.55; }
+      li.ing.done textarea.amount{ text-decoration:line-through; opacity:.55; }
+      /* グループ見出し行（⭕タレ・【A】など）：色付きの帯で独立表示 */
+      li.ing-group{
+        display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+        background:var(--accent-soft); border:2px solid var(--accent);
+        border-radius:10px; padding:6px 12px; margin:10px 0 2px;
+        font-size:1.08rem; font-weight:800; color:var(--ink);
+      }
+      li.ing-group:first-child{ margin-top:2px; }
+      li.ing-group .g-note{ font-size:.88rem; font-weight:700; color:var(--ink-soft); }
+      /* チェックボックスは材料の右端・押しやすい大きさ */
       li.ing label.check{
-        flex:0 0 auto; display:flex; align-items:center; gap:8px;
-        min-height:56px; padding:6px 4px 6px 10px; cursor:pointer;
-        font-size:1rem; color:var(--good);
+        flex:0 0 auto; display:flex; align-items:center; gap:5px;
+        min-height:48px; padding:2px 0 2px 4px; cursor:pointer;
+        font-size:.88rem; color:var(--good);
       }
       li.ing input[type="checkbox"]{
-        width:46px; height:46px; flex:0 0 auto;
+        width:44px; height:44px; flex:0 0 auto;
         accent-color:var(--good); cursor:pointer; margin:0;
       }
       .add-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
@@ -173,6 +198,7 @@
       li.step textarea{
         flex:1 1 auto; min-width:0; font-size:1.12rem; line-height:1.7;
         border:none; background:transparent; resize:vertical; min-height:64px; padding:8px 4px;
+        overflow-wrap:anywhere; word-break:normal; white-space:normal;
       }
       li.step textarea:focus{ outline:3px solid var(--accent-soft); border-radius:8px; }
       li.step .del{
@@ -242,7 +268,12 @@
       .acc-body h3{ font-size:1.12rem; margin:16px 0 6px; }
       .acc-body h3:first-of-type{ margin-top:10px; }
       .acc-body ul, .acc-body ol{ margin:0; padding-left:1.5em; font-size:1.05rem; }
-      .acc-body li{ padding:3px 0; }
+      .acc-body li{ padding:3px 0; overflow-wrap:anywhere; word-break:normal; }
+      .acc-body li.lib-group-head{
+        list-style:none; margin:10px 0 2px -1.5em;
+        background:var(--accent-soft); border:2px solid var(--accent);
+        border-radius:10px; padding:5px 12px; font-weight:800; font-size:1.02rem;
+      }
       .acc-meta{ color:var(--ink-soft); font-size:1rem; margin:0; }
       .genre-edit{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
       .genre-edit label{ font-size:1.02rem; }
@@ -252,9 +283,14 @@
       @media (max-width:560px){
         html{ font-size:18px; }
         .lead h1{ font-size:1.65rem; }
-        .card{ padding:18px 14px; }
-        li.ing{ flex-wrap:wrap; }
-        li.ing label.check{ margin-left:auto; }
+        .card{ padding:16px 12px; }
+        /* 材料はスマホでも横1行のまま（縦に積まない） */
+        li.ing{ gap:6px; padding:4px 0; }
+        li.ing .del{ width:36px; height:36px; min-height:36px; }
+        li.ing textarea.name{ font-size:1.08rem; }
+        li.ing textarea.amount{ font-size:.94rem; }
+        li.ing label.check{ font-size:.82rem; gap:4px; }
+        li.ing input[type="checkbox"]{ width:44px; height:44px; }
         .add-row input{ flex:1 1 100%; }
         .add-row .btn{ flex:1 1 100%; }
       }
@@ -366,7 +402,7 @@
       <!-- 2. 材料・お買い物 -->
       <section class="card" aria-labelledby="h-recipe">
         <h2 id="h-recipe"><span class="num">2</span>材料とお買い物</h2>
-        <input class="title-input" id="recipeTitle" type="text" value="肉じゃが" aria-label="料理の名前" />
+        <textarea class="title-input" id="recipeTitle" rows="1" aria-label="料理の名前">肉じゃが</textarea>
         <div class="servings-row">
           <label for="servingsInput">何人分ですか？</label>
           <input id="servingsInput" type="text" inputmode="numeric" value="4人分" aria-label="何人分" />
@@ -496,9 +532,36 @@
         var progressLine = document.getElementById("progressLine");
 
         /* ============ 描画 ============ */
+        /* テキストエリアを中身の高さに合わせる（長い名前も切らずに全文表示） */
+        function autoGrow(el){
+          el.style.height = "auto";
+          el.style.height = el.scrollHeight + "px";
+        }
+        /* グループ見出しの表示名：タレ等は「⭕ タレ」、記号は「【A】」 */
+        function groupLabel(g){
+          if (/^[A-Za-zＡ-Ｚａ-ｚ0-9０-９]$/.test(g)) return "【" + g + "】";
+          return "⭕ " + g;
+        }
+        /* 名前末尾の短い（タレ）（A）等はグループとして分ける。長い補足（すりおろし…でもOK）は名前のまま残す */
+        function splitGroupSuffix(name){
+          var m = String(name || "").match(/^(.*?)[（(]([^（）()]{1,6})[）)]$/);
+          if (m && m[1].trim()) return { name: m[1].trim(), group: m[2].trim() };
+          return { name: String(name || ""), group: "" };
+        }
         function renderIngredients(){
           ingList.innerHTML = "";
+          var lastGroup = null;
           state.ingredients.forEach(function(ing, idx){
+            var g = ing.group || "";
+            if (g && g !== lastGroup){
+              var gh = document.createElement("li");
+              gh.className = "ing-group";
+              var gt = document.createElement("span"); gt.textContent = groupLabel(g);
+              var gn = document.createElement("span"); gn.className = "g-note"; gn.textContent = "の材料です";
+              gh.appendChild(gt); gh.appendChild(gn);
+              ingList.appendChild(gh);
+            }
+            lastGroup = g;
             var li = document.createElement("li");
             li.className = "ing" + (ing.checked ? " done" : "");
 
@@ -510,14 +573,14 @@
             });
 
             var names = document.createElement("div"); names.className = "names";
-            var nameIn = document.createElement("input");
-            nameIn.type = "text"; nameIn.className = "name"; nameIn.value = ing.name;
+            var nameIn = document.createElement("textarea");
+            nameIn.className = "name"; nameIn.rows = 1; nameIn.value = ing.name;
             nameIn.setAttribute("aria-label", "材料の名前");
-            nameIn.addEventListener("input", function(){ ing.name = nameIn.value; });
-            var amtIn = document.createElement("input");
-            amtIn.type = "text"; amtIn.className = "amount"; amtIn.value = ing.amount || "";
+            nameIn.addEventListener("input", function(){ ing.name = nameIn.value; autoGrow(nameIn); });
+            var amtIn = document.createElement("textarea");
+            amtIn.className = "amount"; amtIn.rows = 1; amtIn.value = ing.amount || "";
             amtIn.placeholder = "量"; amtIn.setAttribute("aria-label", "量");
-            amtIn.addEventListener("input", function(){ ing.amount = amtIn.value; });
+            amtIn.addEventListener("input", function(){ ing.amount = amtIn.value; autoGrow(amtIn); });
             names.appendChild(nameIn); names.appendChild(amtIn);
 
             var label = document.createElement("label"); label.className = "check";
@@ -532,6 +595,7 @@
 
             li.appendChild(del); li.appendChild(names); li.appendChild(label);
             ingList.appendChild(li);
+            autoGrow(nameIn); autoGrow(amtIn);
           });
           renderProgress();
         }
@@ -567,11 +631,19 @@
         }
 
         function loadRecipe(r){
-          document.getElementById("recipeTitle").value = r.title || "料理名";
+          var titleEl = document.getElementById("recipeTitle");
+          titleEl.value = r.title || "料理名";
+          autoGrow(titleEl);
           document.getElementById("servingsInput").value = r.servings || "";
           if (r.genre) document.getElementById("genreSelect").value = r.genre;
           state.ingredients = (r.ingredients || []).map(function(i){
-            return { name: i.name || "", amount: i.amount || "", checked: false };
+            var g = i.group || "";
+            var nm = i.name || "";
+            if (!g){
+              var sg = splitGroupSuffix(nm);
+              if (sg.group){ nm = sg.name; g = sg.group; }
+            }
+            return { name: nm, amount: i.amount || "", group: g, checked: false };
           });
           state.steps = (r.steps || []).slice();
           renderIngredients(); renderSteps();
@@ -721,12 +793,6 @@
         /* 材料の生文字列リストに、記号グループの統合と名前／分量の分離を適用する */
         function normalizeIngredients(rawList){
           var out = [], group = "";
-          function withGroup(name, g){
-            if (!g) return name;
-            var esc = g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            if (new RegExp("[（(]" + esc + "[）)]$").test(name)) return name;
-            return name + "（" + g + "）";
-          }
           (rawList || []).forEach(function(raw){
             var line = cleanLine(String(raw).replace(/<[^>]+>/g, ""));
             if (!line) return;
@@ -754,10 +820,22 @@
               }
               return;
             }
-            sa.name = withGroup(sa.name, lineGroup || group);
+            /* グループは名前の末尾に付けず、材料ごとの「グループ」として持つ（見出し行で表示する） */
+            var sg = splitGroupSuffix(sa.name);
+            sa.name = sg.name;
+            sa.group = lineGroup || group || sg.group || "";
             out.push(sa);
           });
-          return out;
+          /* グループに属さない材料を先に、グループは登場順にまとめて並べる */
+          var ordered = [], seenGroups = [];
+          out.forEach(function(it){ if (!it.group) ordered.push(it); });
+          out.forEach(function(it){
+            if (it.group && seenGroups.indexOf(it.group) === -1) seenGroups.push(it.group);
+          });
+          seenGroups.forEach(function(g){
+            out.forEach(function(it){ if (it.group === g) ordered.push(it); });
+          });
+          return ordered;
         }
         /* 1行の中に並んだ番号付き手順（「1. … 2. …」「①…②…」）を分ける。ただし「②に、」「⭕の」のような参照は手順番号ではないので分けず残す */
         function splitStepParts(line){
@@ -906,7 +984,7 @@
             title: document.getElementById("recipeTitle").value,
             servings: document.getElementById("servingsInput").value,
             genre: document.getElementById("genreSelect").value,
-            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount }; }),
+            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount, group: i.group || "" }; }),
             steps: state.steps.slice()
           };
           var ub = document.getElementById("undoImportBtn");
@@ -1442,7 +1520,7 @@
           var n = document.getElementById("newIngName");
           var a = document.getElementById("newIngAmount");
           if (!n.value.trim()){ n.focus(); return; }
-          state.ingredients.push({ name: n.value.trim(), amount: a.value.trim(), checked: false });
+          state.ingredients.push({ name: n.value.trim(), amount: a.value.trim(), group: "", checked: false });
           n.value = ""; a.value = "";
           renderIngredients(); n.focus();
         });
@@ -1502,7 +1580,14 @@
           y += 22;
           items.push({ type:"heading", text:"材料（お買い物リスト）", y:y });
           y += 56;
+          var lastSheetGroup = null;
           state.ingredients.forEach(function(ing){
+            var g = ing.group || "";
+            if (g && g !== lastSheetGroup){
+              items.push({ type:"group", text: groupLabel(g) + " の材料", y:y, h:44 });
+              y += 44;
+            }
+            lastSheetGroup = g;
             sheetFont(ctx, 26, 700);
             var amtW = ing.amount ? ctx.measureText(ing.amount).width : 0;
             var nameW = Math.max(120, contentW - 40 - amtW - 24);
@@ -1547,6 +1632,11 @@
               ctx.fillText(it.text, padX, it.y + 32);
               ctx.fillStyle = "#D96F1E";
               ctx.fillRect(padX, it.y + 44, contentW, 4);
+            } else if (it.type === "group"){
+              ctx.fillStyle = "#FBD9A8";
+              ctx.fillRect(padX, it.y + 4, contentW, 36);
+              sheetFont(ctx, 24, 800); ctx.fillStyle = "#42260F";
+              ctx.fillText(it.text, padX + 12, it.y + 31);
             } else if (it.type === "ing"){
               sheetFont(ctx, 26, 700);
               ctx.fillStyle = "#4E7A2E";
@@ -1739,7 +1829,15 @@
               if (r.ingredients.length){
                 var ih = document.createElement("h3"); ih.textContent = "材料"; body.appendChild(ih);
                 var ul = document.createElement("ul");
+                var lastG = null;
                 r.ingredients.forEach(function(ing){
+                  var g = ing.group || "";
+                  if (g && g !== lastG){
+                    var gl = document.createElement("li");
+                    gl.className = "lib-group-head"; gl.textContent = groupLabel(g) + " の材料";
+                    ul.appendChild(gl);
+                  }
+                  lastG = g;
                   var li = document.createElement("li");
                   li.textContent = ing.amount ? ing.name + "　" + ing.amount : ing.name;
                   ul.appendChild(li);
@@ -1761,7 +1859,7 @@
               openBtn.addEventListener("click", function(){
                 loadRecipe({
                   title: r.title, servings: r.servings, genre: r.genre,
-                  ingredients: r.ingredients.map(function(i){ return { name: i.name, amount: i.amount }; }),
+                  ingredients: r.ingredients.map(function(i){ return { name: i.name, amount: i.amount, group: i.group || "" }; }),
                   steps: r.steps.slice()
                 });
                 showScreen("edit");
@@ -1811,7 +1909,7 @@
             title: title || "（名前なし）",
             servings: document.getElementById("servingsInput").value.trim(),
             genre: document.getElementById("genreSelect").value,
-            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount || "" }; }),
+            ingredients: state.ingredients.map(function(i){ return { name: i.name, amount: i.amount || "", group: i.group || "" }; }),
             steps: stepsClean.slice()
           };
           var exist = -1;
@@ -1826,8 +1924,11 @@
 
         /* ============ 初期表示：おためしレシピ ============ */
         state.ingredients = SAMPLE.ingredients.map(function(i){
-          return { name: i.name, amount: i.amount, checked: false };
+          return { name: i.name, amount: i.amount, group: "", checked: false };
         });
+        var titleInitEl = document.getElementById("recipeTitle");
+        titleInitEl.addEventListener("input", function(){ autoGrow(titleInitEl); });
+        autoGrow(titleInitEl);
         state.steps = SAMPLE.steps.slice();
         renderIngredients(); renderSteps(); renderLibrary();
       })();
