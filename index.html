@@ -539,14 +539,19 @@
         }
         /* グループ見出しの表示名：タレ等は「⭕ タレ」、記号は「【A】」 */
         function groupLabel(g){
+          if (/^[●○◎◯⭕]$/.test(g)) return g;
           if (/^[A-Za-zＡ-Ｚａ-ｚ0-9０-９]$/.test(g)) return "【" + g + "】";
           return "⭕ " + g;
         }
         /* 名前末尾の短い（タレ）（A）等はグループとして分ける。長い補足（すりおろし…でもOK）は名前のまま残す */
+        /* 名前末尾の（タレ）（A）（仕上げ）等はグループとして分ける。長い補足（すりおろし…でもOK）や用途メモ（炒め用）は名前のまま残す */
+        var GROUP_SUFFIXES = ["タレ","ソース","下味","トッピング","仕上げ","調味料","合わせ調味料","具材","薬味","飾り","付け合わせ","添え物"];
         function splitGroupSuffix(name){
           var m = String(name || "").match(/^(.*?)[（(]([^（）()]{1,6})[）)]$/);
-          /* 数字を含む括弧（計500g）（1缶）はグループではなく名前の一部なので分けない */
-          if (m && m[1].trim() && !/[0-9０-９]/.test(m[2])) return { name: m[1].trim(), group: m[2].trim() };
+          if (m && m[1].trim() && !/[0-9０-９]/.test(m[2])){
+            var g = m[2].trim();
+            if (/^[A-Za-zＡ-Ｚａ-ｚ]$/.test(g) || GROUP_SUFFIXES.indexOf(g) !== -1) return { name: m[1].trim(), group: g };
+          }
           return { name: String(name || ""), group: "" };
         }
         function renderIngredients(){
@@ -698,7 +703,8 @@
             .replace(/【\s*[0-9０-９]+\s*†\s*([^\]】]*)\s*】/g, "$1")
             .replace(/\*\*/g, "")
             .replace(/__+/g, "")
-            .replace(/^[\s　#＃・●○◎◆◇■□\-\*＊>＞★☆※「」『』⭕◯〇\uFE0F]+/, "")
+            /* 先頭の ☆★●○⭕ は材料の印・手順への参照として意味があるので消さない（箇条書き記号だけ落とす） */
+            .replace(/^[\s　#＃・◆◇■□\-\*＊>＞※「」『』\uFE0F]+/, "")
             .replace(/[…‥]+/g, " ")
             .replace(/\s*代用OK\s*$/, "")
             .replace(/\s+/g, " ")
@@ -715,8 +721,11 @@
           /* 分量が名前の直後に空白なしで付く場合（例: ごま油大匙2、レモン汁大匙1） */
           var m1b = s.match(/^(.*?)\s*((?:大匙|小匙|大さじ|小さじ)\s*[0-9０-９]+(?:\/[0-9０-９]+)?(?:\.[0-9０-９]+)?)$/);
           if (m1b && m1b[1].trim() && m1b[1].trim().length >= 1 && !/(大匙|小匙|大さじ|小さじ)$/.test(m1b[1].trim())) return { name: m1b[1].trim(), amount: m1b[2].replace(/\s+/g, "") };
-          var m2 = s.match(/^(.*?)[\s　]+(適量|少々|ひとつまみ|ふたつまみ|適宜|お好みで|お好みの量|少し|少なめ|多め|お好み)$/);
-          if (m2 && m2[1].trim()) return { name: m2[1].trim(), amount: m2[2].trim() };
+          /* 名前の途中に（炒め用）等の括弧があっても、末尾の「小さじ1（5ml）」を分量として切り分ける */
+          var m8 = s.match(/^(.*?)\s*((?:大さじ|小さじ|大匙|小匙|カップ)\s*[0-9０-９]+(?:\/[0-9０-９]+)?(?:\.[0-9０-９]+)?\s*[（(][^（）()]*[）)])$/);
+          if (m8 && m8[1].trim() && !/(大さじ|小さじ|大匙|小匙)$/.test(m8[1].trim())) return { name: m8[1].trim(), amount: m8[2].replace(/\s+/g, "") };
+          var m2 = s.match(/^(.*?)[\s　]+(適量|少々|ひとつまみ|ふたつまみ|適宜|お好みで|お好みの量|少し|少なめ|多め|お好み)(\s*[（(][^（）()]*[）)])?$/);
+          if (m2 && m2[1].trim()) return { name: m2[1].trim(), amount: (m2[2] + (m2[3] || "")).replace(/\s+/g, "") };
           var m3 = s.match(/^(適量|少々|ひとつまみ|ふたつまみ|適宜|お好みで)$/);
           if (m3) return { name: "", amount: m3[1] };
           var m4 = s.match(/^((?:大さじ|小さじ|大匙|小匙|カップ)?\s*[0-9０-９][^\s　]*)$/);
@@ -728,8 +737,11 @@
           var m6 = s.match(/^(.*?)\s*([0-9０-９]+(?:\/[0-9０-９]+)?(?:\.[0-9０-９]+)?\s*(?:個|枚|本|缶|袋|パック|g|グラム|kg|mg|ml|mL|cc|L|杯|玉|株|片|束|房|粒|かけ|切れ|尾|丁|合))$/);
           if (m6 && m6[1].trim() && !/[0-9０-９]$/.test(m6[1].trim())) return { name: m6[1].trim(), amount: m6[2].replace(/\s+/g, "") };
           /* ふたつまみ・適量などが空白なしで付く場合（塩こしょうふたつまみ） */
-          var m7 = s.match(/^(.+?)(ふたつまみ|ひとつまみ|適量|少々|適宜)$/);
-          if (m7 && m7[1].trim() && !/(ふたつまみ|ひとつまみ|適量|少々)$/.test(m7[1].trim())) return { name: m7[1].trim(), amount: m7[2] };
+          var m7 = s.match(/^(.+?)(ふたつまみ|ひとつまみ|適量|少々|適宜)(\s*[（(][^（）()]*[）)])?$/);
+          if (m7 && m7[1].trim() && !/(ふたつまみ|ひとつまみ|適量|少々)$/.test(m7[1].trim())) return { name: m7[1].trim(), amount: (m7[2] + (m7[3] || "")).replace(/\s+/g, "") };
+          /* 数字＋単位の直後に（約120g）等の注記が付いた分量（ブロッコリー1/2株（約120g）など） */
+          var m9 = s.match(/^(.*?)\s*([0-9０-９]+(?:\/[0-9０-９]+)?(?:\.[0-9０-９]+)?\s*(?:個|枚|本|缶|袋|パック|g|グラム|kg|mg|ml|mL|cc|L|杯|玉|株|片|束|房|粒|かけ|切れ|尾|丁|合)\s*[（(][^（）()]*[）)])$/);
+          if (m9 && m9[1].trim() && !/[0-9０-９]$/.test(m9[1].trim())) return { name: m9[1].trim(), amount: m9[2].replace(/\s+/g, "") };
           return { name: s, amount: "" };
         }
         function isAmountOnly(line){
@@ -761,7 +773,7 @@
           var m = raw.match(/^[⭕○●◎◯◉〇]\s*(.+)$/);
           if (m){
             var rest = m[1].trim();
-            if (rest.length <= 12 && !/を|。|、|かけて|加え|炒め|煮|ます|する|して/.test(rest) && !isStepSentence(rest)) return rest;
+            if (rest.length <= 12 && !/[0-9０-９]/.test(rest) && !splitNameAmount(rest).amount && !/を|。|、|かけて|加え|炒め|煮|ます|する|して/.test(rest) && !isStepSentence(rest)) return rest;
             return null;
           }
           if (isSubHeading(raw)){
@@ -815,6 +827,8 @@
           if (/https?:\/\//.test(s) && (/\]\(/.test(s) || s.length <= 120 && /cookpad\.com|cpcdn\.com|crudiy|img-global/.test(s))) return true;
           /* つくれぽ宣伝文は一切入れない */
           if (/つくれぽ/.test(s)) return true;
+          /* 「レシピID＋数字」を含む行は別レシピへの宣伝なので、材料・手順のどちらにも入れない */
+          if (/レシピ\s*ID\s*[0-9０-９]{3,}/i.test(s)) return true;
           if (/あなたの感謝は/.test(s)) return true;
           if (/あなたのレシピに/.test(s)) return true;
           if (/おいしくできたら/.test(s) && /(ありがとう|気持ちを送り|写真と一緒に)/.test(s)) return true;
@@ -846,6 +860,12 @@
           if (/^[0-9０-９]+([.,][0-9０-９]+)?\s*[（(][0-9０-９,，]+[）)]$/.test(s)) return true;
           if (/^[0-9０-９]+\s*(分|円|秒)$/.test(s)) return true;
           if (/^(分|円|秒)$/.test(s)) return true;
+          /* サイトのメニュー・操作ボタンの文言（クックパッド等のヘッダー／保存ボタンまわり） */
+          if (/後で利用できるように/.test(s) && /保存します/.test(s)) return true;
+          if (/^レシピを保存/.test(s) && s.length <= 30) return true;
+          if (/フォロー解除/.test(s) && s.length <= 20) return true;
+          if (/フォルダへ追加/.test(s)) return true;
+          if (/^(さがす|検索|プレミアムサービス|プレミアムレシピ|プレミアム|殿堂入りレシピ|話題のレシピ|専門家厳選レシピ|プレミアム献立|デイリーアクセス数ランキング|レシピチャレンジ|パートナープログラム|ヘルプ|意見を送る|国または地域|きろく|フォロー|フォルダ|アプリでひらく|共有|削除|レシピを編集|レポートを見る|レシピの報告|レシピのテキストをコピー|URLをコピー|メール|Facebook|Pinterest|Twitter|LINE|レシピを書く|無料アプリでみる|アプリでみる|はてなブックマーク|X（旧Twitter）)$/.test(s.replace(/\s+/g, ""))) return true;
           return false;
         }
         /* コツ・ポイント欄の文らしい行（見出しが無い形式で手順の直後に来る助言文） */
@@ -870,9 +890,35 @@
           var h = headText(line);
           return /^(調味料|合わせ調味料|具材|下味|タレ|ソース|トッピング|付け合わせ|飾り|薬味|その他|そのほか|仕上げ|盛り付け|添え物)$/.test(h);
         }
+        /* 「○人分」だけでなく「直径12.5cm型1台分」のような型・台分の表記も、そのまま人分欄の値として拾う */
+        function isServingsLine(line){
+          var s = String(line || "").trim();
+          if (/^[（(]?[0-9０-９]+\s*(人分|人前)[）)]?$/.test(s)) return true;
+          if (s.length <= 30 && !/[\s　]/.test(s) && /[0-9０-９]/.test(s) && /(台分|個分|本分|枚分|缶分|袋分|パック分|食分|切分)[）)]?$/.test(s)) return true;
+          return false;
+        }
         function servingsOf(line){
-          var sv = line.match(/([0-9０-９]+)\s*人分/) || line.match(/([0-9０-９]+)\s*人前/);
-          return sv ? toHalfNum(sv[1]) + "人分" : "";
+          var s = String(line || "");
+          var sv = s.match(/([0-9０-９]+)\s*人分/) || s.match(/([0-9０-９]+)\s*人前/);
+          if (sv) return toHalfNum(sv[1]) + "人分";
+          var t = s.trim();
+          if (isServingsLine(t)) return t.replace(/^[（(]/, "").replace(/[）)]$/, "");
+          return "";
+        }
+        /* 材料の名前としてありえない語（サイトのメニュー・ボタン文言、数字だけ、記号だけ）を判定する */
+        var JUNK_NAME_EXACT = ["さがす","検索","プレミアムサービス","プレミアムレシピ","プレミアム","殿堂入りレシピ","話題のレシピ","専門家厳選レシピ","プレミアム献立","デイリーアクセス数ランキング","レシピチャレンジ","パートナープログラム","ヘルプ","意見を送る","国または地域","きろく","フォロー","フォロー解除","フォルダ","アプリでひらく","レシピを保存","保存済み","ログイン","会員登録","メニュー","ホーム","マイページ","お気に入り","履歴","ランキング","印刷","共有","削除","編集","もっと見る","閉じる","つくれぽ","フォルダへ追加・削除","レシピのテキストをコピー","URLをコピー","レシピを編集","レポートを見る","レシピの報告","コピーしました","メール","Facebook","Pinterest","Twitter","X（旧Twitter）","レシピを書く","無料アプリでみる","アプリでみる"];
+        function isJunkName(name){
+          var n = String(name || "").replace(/\s+/g, "").trim();
+          if (!n) return true;
+          if (/^[0-9０-９]+[\.．、\)）]?$/.test(n)) return true;
+          if (!/[ぁ-んァ-ン一-鿿A-Za-z]/.test(n) && !/[0-9０-９]/.test(n)) return true;
+          if (JUNK_NAME_EXACT.indexOf(n) !== -1) return true;
+          if (/プレミアム|フォロー|フォルダ|アプリでひらく|レシピを保存|つくれぽ|コピーしました|テキストをコピー/.test(n)) return true;
+          return false;
+        }
+        /* 数字とドットだけの行（手順番号の分離行）かどうか */
+        function isNumberOnlyLine(line){
+          return /^[0-9０-９]{1,2}[\.．、\)）]?\s*([0-9０-９]{1,2}[\.．、\)）]?)?$/.test(String(line || "").trim());
         }
         var GROUP_BRACKET = /^【\s*([^\]】]{1,6})\s*】\s*(.*)$/;
         var GROUP_PAREN = /^[（(]\s*([A-Za-zＡ-Ｚａ-ｚ0-9０-９]{1,2})\s*[）)]\s*(.*)$/;
@@ -891,16 +937,30 @@
             if (!line) return;
             if (isJunkLine(line)) return;
             if (isSectionEndHeading(line)) return;
-            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (isServingsLine(line)) return;
             if (/^(材料|作り方|つくり方|調理|手順|ポイント|コツ|つくれぽ)/.test(line)) return;
             if (/^[A-Za-zＡ-Ｚａ-ｚ]$/.test(line)){ group = line; return; }
             if (isSubHeading(line)){
               var h = headText(line);
-              group = /^(タレ|ソース|下味|トッピング)$/.test(h) ? h : "";
+              group = /^(タレ|ソース|下味|トッピング|仕上げ|薬味|飾り|付け合わせ|添え物)$/.test(h) ? h : "";
               return;
             }
-            var g = groupOf(line);
+            /* 番号で始まる行は、残りに分量が無ければ別レシピのタイトル等なので材料にしない */
+            var numPref = line.match(/^[0-9０-９]{1,2}[\.．、\)）]\s*(.+)$/);
+            if (numPref){
+              if (!splitNameAmount(numPref[1]).amount) return;
+              line = numPref[1];
+            }
             var lineGroup = "";
+            /* ●ピザ用チーズ60g のような記号付き材料は、記号をグループとして付ける。⭕タレ のような見出しはグループ名にする */
+            var symM = line.match(/^[●○◎◯⭕◉]\s*(.+)$/);
+            if (symM){
+              var ghName = groupHeadingName(line);
+              if (ghName){ group = ghName; return; }
+              lineGroup = line.charAt(0);
+              line = symM[1].trim();
+            }
+            var g = groupOf(line);
             if (g){
               if (g.rest){
                 if (/^[（(].+[）)]$/.test(g.rest) && g.rest.length <= 10){ group = g.group; return; }
@@ -915,9 +975,11 @@
               }
               return;
             }
+            /* メニュー語・数字だけ・記号だけの名前は材料にしない（同名でも分量が違う材料は消さない） */
+            if (isJunkName(sa.name)) return;
             /* グループは名前の末尾に付けず、材料ごとの「グループ」として持つ（見出し行で表示する） */
             var sg = splitGroupSuffix(sa.name);
-            sa.name = sg.name;
+            sa.name = sg.name.replace(/\s+（/g, "（").replace(/\s+\(/g, "(");
             sa.group = lineGroup || group || sg.group || "";
             out.push(sa);
           });
@@ -934,7 +996,7 @@
         }
         /* 1行の中に並んだ番号付き手順（「1. … 2. …」「①…②…」）を分ける。ただし「②に、」「⭕の」のような参照は手順番号ではないので分けず残す */
         function splitStepParts(line){
-          var parts = String(line).split(/(?=[①②③④⑤⑥⑦⑧⑨⑩⑪⑫](?![にのをへがは、，]))/);
+          var parts = String(line).split(/(?=[①②③④⑤⑥⑦⑧⑨⑩⑪⑫](?![にのをへがはとやもで、。・]))/);
           if (parts.length > 1) return parts;
           parts = String(line).split(/(?=\s[0-9０-９]{1,2}[\.．、\)）]\s)/);
           return parts;
@@ -952,13 +1014,13 @@
                         .replace(/^調理の前に準備しましょう[！!\s]*/, "")
                         .replace(/。\s+/g, "。")
                         .trim();
-            /* 先頭の丸数字が手順番号の場合だけ外す。「②に、⭕のタレを…」のような参照は残す */
-            if (/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]/.test(s) && !/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫][にのをへがは、，]/.test(s)){
-              s = s.replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]\s*/, "").trim();
-              /* 番号の直後に付いた数字（「①1 …」等）ではなく、本文先頭の数字は分量等の可能性があるため上の汎用ルールは適用しない */
-            } else if (!/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]/.test(s)){
+            /* 先頭の ☆ や丸数字（①②③…）は前の手順への参照なので絶対に削らない。
+               手順番号として外すのは半角数字のときだけ */
+            if (!/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫☆★]/.test(s)){
               s = s.replace(/^[0-9０-９]{1,2}(?=[ぁ-んァ-ン一-鿿])(?![分秒時間])/, "").trim();
             }
+            /* 数字だけになった断片は手順番号の行なので、手順として数えない（本文は次の行に続く） */
+            if (/^[0-9０-９]+[\.．、\)）]?$/.test(s)) return;
             if (s) steps.push(s);
           });
         }
@@ -1052,12 +1114,16 @@
             }
             if (/^(Title|URL Source|Markdown Content)\s*[:：]/i.test(line)) return;
             if (/^https?:\/\/\S+$/.test(line)) return;
+            /* 別レシピの宣伝行（レシピID付き）が来たら、作り方の収集はここで終える */
+            if (mode === "step" && /レシピ\s*ID\s*[0-9０-９]{3,}/i.test(line)){ flushPrep(); mode = "other"; return; }
             if (isJunkLine(line)) return;
             if (title && line === title) return;
             if (jinaTitle && line === jinaTitle) return;
             var sv = servingsOf(line);
             if (sv && !servings) servings = sv;
-            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (isServingsLine(line)) return;
+            /* 数字だけの行は手順番号の分離行：材料にも手順にもしない */
+            if (isNumberOnlyLine(line)) return;
             if (isSectionEndHeading(line)){ flushPrep(); mode = "other"; return; }
             if (!opts.ingredientsOnly && isStepHeading(line)){ mode = "step"; stepExplicit = true; return; }
             if (!opts.stepsOnly && isIngHeading(line)){ mode = "ing"; return; }
@@ -1106,7 +1172,7 @@
             /* mode === "pre"（見出しが無い文章） */
             if (/^https?:\/\//.test(line)) return;
             if (/^(広告|ログイン|会員登録|お気に入り|ホーム|メニュー|検索|トップ|レシピ|クックパッド|クラシル|楽天レシピ|デリッシュ|Nadia|白ごはん|レシピブログ)$/.test(line)) return;
-            if (/^[（(]?[0-9０-９]+\s*人分[）)]?$/.test(line) || /^[（(]?[0-9０-９]+\s*人前[）)]?$/.test(line)) return;
+            if (isServingsLine(line)) return;
             if (groupHeadingName(line)){ ingRaw.push(line); mode = "ing"; return; }
             if (!title && line.length <= 30 && !/[0-9０-９]/.test(line) && !isStepSentence(line) && !isSubHeading(line)){
               title = cleanTitle(line);
@@ -1126,6 +1192,32 @@
             if (!deduped.length || deduped[deduped.length - 1] !== s) deduped.push(s);
           });
           return { title: cleanTitle(title), servings: servings, ingredients: normalizeIngredients(ingRaw), steps: deduped };
+        }
+
+        /* 取得候補の妥当性チェック：レシピとして自然かどうかを点数化する。
+           最初の成功で確定せず、基準未満の候補は失敗扱いにして次の中継を試すために使う */
+        function countJunkIngredients(r){
+          var n = 0;
+          ((r && r.ingredients) || []).forEach(function(i){ if (isJunkName(i.name)) n++; });
+          return n;
+        }
+        function scoreRecipe(r){
+          if (!r) return -1000;
+          var ings = r.ingredients || [], steps = r.steps || [];
+          if (!ings.length) return -1000;
+          var score = 0;
+          score += Math.min(ings.length, 20) * 2;
+          var withAmt = 0;
+          ings.forEach(function(i){ if (i.amount) withAmt++; });
+          score += (withAmt / ings.length) * 30;
+          score -= countJunkIngredients(r) * 25;
+          if (ings.length > 40) score -= (ings.length - 40) * 3;
+          score += Math.min(steps.length, 15);
+          if (steps.length && isJunkLine(steps[0])) score -= 30;
+          steps.forEach(function(s){ if (/^[0-9０-９]+[\.．、\)）]?$/.test(s)) score -= 20; });
+          if (r.title) score += 5;
+          if (r.servings) score += 2;
+          return score;
         }
 
         function showStatus(el, msg, isErr){
@@ -1266,9 +1358,9 @@
           }
           return items;
         }
-        function extractDomSections(doc){
+        function extractDomSections(root){
           var result = { ingredients: [], steps: [], servings: "" };
-          var heads = doc.querySelectorAll("h1,h2,h3,h4,h5,h6");
+          var heads = root.querySelectorAll("h1,h2,h3,h4,h5,h6");
           Array.prototype.forEach.call(heads, function(head){
             var t = (head.textContent || "").trim();
             if (!result.servings){ var sv = servingsOf(t); if (sv) result.servings = sv; }
@@ -1276,6 +1368,7 @@
             if (!items.length && head.parentElement) items = collectSection(head.parentElement);
             if (!items.length) return;
             if (/材料/.test(t) && !/作り方|つくり方/.test(t)){
+              items.forEach(function(it){ if (!result.servings){ var csv = servingsOf(cleanLine(it)); if (csv) result.servings = csv; } });
               var raw = [];
               items.forEach(function(it){ splitDotChunks(cleanLine(it)).forEach(function(c){ raw.push(c); }); });
               result.ingredients = normalizeIngredients(raw);
@@ -1427,37 +1520,38 @@
               }
             } catch(e){ /* 次の候補へ */ }
           }
-          /* 3) ページの見出しから材料・作り方の欄を探す */
-          var dom = extractDomSections(doc);
+          /* 3) 本文の抽出：ヘッダー・ナビ・フッター・ボタン等の画面部品を取り除き、main／article の中だけを見る
+             （「後で利用できるように、このレシピを保存します。」のようなボタンの説明文は本文に入れない） */
+          Array.prototype.forEach.call(doc.querySelectorAll("script, style, nav, header, footer, aside, button, form, select, textarea, input, [role='navigation'], [role='menu'], [role='menubar'], [role='banner'], [role='contentinfo']"), function(el){ el.remove(); });
+          var rootEl = doc.querySelector("main") || doc.querySelector("article") || doc.body;
+          var dom = extractDomSections(rootEl);
           if (dom.ingredients.length >= 2 || dom.steps.length >= 1){
             return { title: domTitle, servings: dom.servings, ingredients: dom.ingredients, steps: dom.steps };
           }
           /* 4) ページ内の目印（itempropなど） */
           var microRaw = [];
-          doc.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"]').forEach(function(el){
+          rootEl.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"]').forEach(function(el){
             var txt = (el.textContent || "").trim();
             if (txt) microRaw.push(txt);
           });
           var microIngs = normalizeIngredients(microRaw);
           var microSteps = [];
-          doc.querySelectorAll('[itemprop="recipeInstructions"]').forEach(function(el){
+          rootEl.querySelectorAll('[itemprop="recipeInstructions"]').forEach(function(el){
             var txt = (el.textContent || "").trim();
             if (txt) microSteps.push(txt);
           });
           if (microIngs.length >= 2){
             return { title: domTitle, servings: "", ingredients: microIngs, steps: microSteps };
           }
-          /* 5) ページ全体の文字から推測（メニューや広告の文字は除く） */
-          var clone = doc.cloneNode(true);
-          Array.prototype.forEach.call(clone.querySelectorAll("script,style,nav,header,footer,aside,form"), function(el){ el.remove(); });
+          /* 5) 本文全体の文字から推測（画面部品は上で除去済み） */
           var bodyLines = [];
-          if (clone.body){
-            Array.prototype.forEach.call(clone.body.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,tr,dt,dd"), function(el){
+          if (rootEl){
+            Array.prototype.forEach.call(rootEl.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,tr,dt,dd"), function(el){
               var t = spacedText(el);
               if (t) bodyLines.push(t);
             });
           }
-          var bodyText = bodyLines.length ? bodyLines.join("\n") : (clone.body ? (clone.body.innerText || clone.body.textContent || "") : "");
+          var bodyText = bodyLines.length ? bodyLines.join("\n") : (rootEl ? (rootEl.textContent || "") : "");
           var parsed = parseRecipeText(bodyText);
           if (!parsed.title) parsed.title = domTitle;
           return parsed;
@@ -1580,8 +1674,11 @@
             autoBtn.disabled = false; autoBtn.textContent = oldLabel; autoBtn.style.opacity = "";
             showStatus(st, "自動で読み取りました！「" + (r.title || "レシピ") + "」の材料 " + (r.ingredients ? r.ingredients.length : 0) + "件・作り方 " + (r.steps ? r.steps.length : 0) + "件が入りました。下で確認してください。", false);
           }
+          var best = null, bestScore = -1000;
           function tryNext(){
             if (idx >= attempts.length){
+              /* 基準に届く候補が無くても、いちばんマシな候補が最低限の形なら採用する */
+              if (best && bestScore >= 25){ finishOk(best); return; }
               autoBtn.disabled = false; autoBtn.textContent = oldLabel; autoBtn.style.opacity = "";
               showStatus(st, "自動では読み取れませんでした。サイト側が外部からの読み取りを防いでいることがあります。（試した結果：" + reasons.join(" ／ ") + "）下の「自動で取れなかったときは」を開いたので、ページの文字を貼る方法で取り込めます。", true);
               var det = document.querySelector("details"); if (det){ det.open = true; }
@@ -1590,7 +1687,14 @@
             }
             var cur = attempts[idx++];
             showStatus(st, "レシピページを読み取っています…（" + cur[0] + "で取得中 " + idx + " / " + attempts.length + "）", false);
-            cur[1]().then(finishOk).catch(function(e){
+            cur[1]().then(function(r){
+              /* 取れた中身がレシピとして妥当か採点し、基準未満なら失敗扱いで次の中継を試す */
+              var sc = scoreRecipe(r);
+              if (sc >= 40 && countJunkIngredients(r) === 0){ finishOk(r); return; }
+              if (sc > bestScore){ bestScore = sc; best = r; }
+              reasons.push(cur[0] + "：材料や作り方の中身が不完全でした");
+              tryNext();
+            }).catch(function(e){
               reasons.push(cur[0] + "：" + reasonText(e));
               tryNext();
             });
